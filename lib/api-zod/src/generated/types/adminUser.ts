@@ -13,6 +13,7 @@ export interface AdminUser {
   email: string;
   username: string;
   role: AdminUserRole;
+  emailVerified: boolean;
   createdAt: Date;
   membershipStatus: AdminUserMembershipStatus;
   /** @nullable */

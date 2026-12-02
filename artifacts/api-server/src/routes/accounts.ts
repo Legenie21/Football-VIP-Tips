@@ -2,13 +2,17 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import {
-  RegisterAccountBody, LoginAccountBody, RegisterAccountResponse, LoginAccountResponse,
+  RegisterAccountBody, LoginAccountBody, LoginAccountResponse,
+  RequestEmailCodeBody, VerifyAccountEmailBody, ResetAccountPasswordBody,
+  RegisterAccountResponse, RequestEmailCodeResponse, VerifyAccountEmailResponse, ResetAccountPasswordResponse,
   GetAccountSessionResponse, GetMemberDashboardResponse,
 } from "@workspace/api-zod";
 import { accountStore, sessionLifetimeSeconds, type AccountStore } from "../lib/account-store";
 import {
   digest, dummyPasswordHash, hashPassword, newSessionToken, validSessionToken, verifyPassword,
 } from "../lib/account-security";
+import { EmailCodes, emailCodeStatus } from "../lib/email-codes";
+import { MailDeliveryError } from "../lib/mailtrap";
 
 const cookieName = "__Host-maestro_session";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/" };
@@ -40,7 +44,7 @@ export function trustedAccountOrigin(req: Request): boolean {
   } catch { return false; }
 }
 
-export function createAccountRouter(store: AccountStore = accountStore): IRouter {
+export function createAccountRouter(store: AccountStore = accountStore, codes = new EmailCodes()): IRouter {
   const router: IRouter = Router();
   router.use(cookieParser());
   router.use((_req, res, next) => {
@@ -78,8 +82,7 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
       res.status(400).json({ error: "Utilisez une adresse e-mail sans caractères accentués." }); return;
     }
     if (await limited(req, res, "signup", 10, 3600)) return;
-    const token = newSessionToken();
-    const old = tokenFrom(req);
+    codes.checkConfiguration();
     const user = {
       id: randomUUID(), email: parsed.data.email, username: parsed.data.username,
       role: "member" as const, emailVerified: false, createdAt: new Date(),
@@ -87,7 +90,6 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
     try {
       await store.createAccount(
         { ...user, passwordHash: await hashPassword(parsed.data.password) },
-        digest(token), old ? digest(old) : undefined,
       );
     } catch (error) {
       if ((error as { code?: string }).code === "ER_DUP_ENTRY") {
@@ -96,8 +98,10 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
       }
       throw error;
     }
-    res.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionLifetimeSeconds * 1000 });
-    res.status(201).json(RegisterAccountResponse.parse({ user }));
+    await codes.issue(user.id, user.email, "verify_email");
+    res.status(201).json(RegisterAccountResponse.parse({
+      ...emailCodeStatus, message: "Compte créé. Confirmez votre adresse e-mail avec le code reçu avant de vous connecter.",
+    }));
   });
 
   router.post("/auth/login", async (req, res): Promise<void> => {
@@ -119,12 +123,66 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
     if (!account || !matches) {
       res.status(401).json({ error: "E-mail ou mot de passe incorrect." }); return;
     }
+    if (!account.emailVerified) {
+      res.status(403).json({
+        error: "Confirmez votre adresse e-mail avant de vous connecter.",
+        code: "EMAIL_VERIFICATION_REQUIRED",
+      }); return;
+    }
     const token = newSessionToken();
     const old = tokenFrom(req);
-    await store.openSession(account.id, digest(token), old ? digest(old) : undefined);
+    if (!await store.openSession(account.id, digest(token), old ? digest(old) : undefined, account.passwordHash)) {
+      res.status(401).json({ error: "Votre compte a changé. Réessayez de vous connecter avec votre mot de passe actuel." }); return;
+    }
     const { passwordHash: _passwordHash, ...user } = account;
     res.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionLifetimeSeconds * 1000 });
     res.json(LoginAccountResponse.parse({ user }));
+  });
+
+  const normalizeEmail = (body: unknown) => typeof body === "object" && body !== null
+    ? { ...body, email: typeof (body as { email?: unknown }).email === "string"
+      ? (body as { email: string }).email.trim().toLowerCase() : (body as { email?: unknown }).email }
+    : body;
+
+  router.post("/auth/email-code", async (req, res): Promise<void> => {
+    const parsed = RequestEmailCodeBody.strict().safeParse(normalizeEmail(req.body));
+    if (!parsed.success) { res.status(400).json({ error: "Indiquez une adresse e-mail valide." }); return; }
+    if (await limited(req, res, "email-send", 20, 3600)) return;
+    if (!await store.consumeLimit(digest(`email-send:${parsed.data.purpose}:${parsed.data.email}`), 5, 3600)) {
+      res.setHeader("Retry-After", "3600");
+      res.status(429).json({ error: "Trop de demandes de code. Réessayez dans une heure." }); return;
+    }
+    codes.checkConfiguration();
+    const account = await store.findByEmail(parsed.data.email);
+    if (account && (parsed.data.purpose === "reset_password" || !account.emailVerified)) {
+      await codes.issue(account.id, account.email, parsed.data.purpose);
+    }
+    res.json(RequestEmailCodeResponse.parse(emailCodeStatus));
+  });
+
+  router.post("/auth/verify-email", async (req, res): Promise<void> => {
+    const parsed = VerifyAccountEmailBody.strict().safeParse(normalizeEmail(req.body));
+    if (!parsed.success) { res.status(400).json({ error: "Indiquez votre e-mail et le code à 6 chiffres." }); return; }
+    if (await limited(req, res, "email-verify", 30, 600)) return;
+    const account = await store.findByEmail(parsed.data.email);
+    if (!account || account.emailVerified || !await codes.store.redeem(account.id, "verify_email", parsed.data.code)) {
+      res.status(400).json({ error: "Code invalide, expiré ou déjà utilisé. Demandez un nouveau code si nécessaire." }); return;
+    }
+    res.json(VerifyAccountEmailResponse.parse({ message: "Adresse e-mail confirmée. Vous pouvez maintenant vous connecter." }));
+  });
+
+  router.post("/auth/reset-password", async (req, res): Promise<void> => {
+    const parsed = ResetAccountPasswordBody.strict().safeParse(normalizeEmail(req.body));
+    if (!parsed.success || parsed.data.password !== parsed.data.confirmPassword) {
+      res.status(400).json({ error: "Indiquez un code à 6 chiffres et deux mots de passe identiques de 6 à 128 caractères." }); return;
+    }
+    if (await limited(req, res, "password-reset", 20, 600)) return;
+    const account = await store.findByEmail(parsed.data.email);
+    if (!account || !await codes.store.redeem(account.id, "reset_password", parsed.data.code, await hashPassword(parsed.data.password))) {
+      res.status(400).json({ error: "Code invalide, expiré ou déjà utilisé. Demandez un nouveau code si nécessaire." }); return;
+    }
+    res.clearCookie(cookieName, cookieOptions);
+    res.json(ResetAccountPasswordResponse.parse({ message: "Mot de passe modifié. Reconnectez-vous avec votre nouveau mot de passe." }));
   });
 
   router.get("/auth/session", async (req, res): Promise<void> => {
@@ -152,6 +210,13 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
   });
 
   router.use((error: unknown, req: Request, res: Response, _next: (error?: unknown) => void) => {
+    if (error instanceof MailDeliveryError) {
+      req.log?.warn("Envoi Mailtrap indisponible");
+      res.status(503).json({
+        code: "EMAIL_DELIVERY_UNAVAILABLE",
+        error: "L’envoi du code a échoué. Si le compte vient d’être créé, utilisez « Confirmer mon adresse e-mail » pour réessayer sans refaire l’inscription.",
+      }); return;
+    }
     // Never log SQL statements, parameters, passwords, cookies or raw DB errors.
     const code = (error as { code?: string })?.code;
     const safe = ["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "ER_ACCESS_DENIED_ERROR", "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE"];

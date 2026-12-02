@@ -5,6 +5,62 @@
  * API Maestro Tips VIP, avec comptes directs et sessions sécurisées sur MariaDB.
  * OpenAPI spec version: 0.1.0
  */
+export type EmailCodeRequestPurpose = typeof EmailCodeRequestPurpose[keyof typeof EmailCodeRequestPurpose];
+
+
+export const EmailCodeRequestPurpose = {
+  verify_email: 'verify_email',
+  reset_password: 'reset_password',
+} as const;
+
+export interface EmailCodeRequest {
+  /** @maxLength 254 */
+  email: string;
+  purpose: EmailCodeRequestPurpose;
+}
+
+export interface EmailCodeVerification {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 6
+     * @maxLength 6
+     * @pattern ^[0-9]{6}$
+     */
+  code: string;
+}
+
+export interface AccountPasswordReset {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 6
+     * @maxLength 6
+     * @pattern ^[0-9]{6}$
+     */
+  code: string;
+  /**
+     * @minLength 6
+     * @maxLength 128
+     */
+  password: string;
+  /**
+     * @minLength 6
+     * @maxLength 128
+     */
+  confirmPassword: string;
+}
+
+export interface EmailCodeStatus {
+  message: string;
+  retryAfterSeconds: number;
+  expiresInSeconds: number;
+}
+
+export interface AccountActionStatus {
+  message: string;
+}
+
 export interface AccountRegistration {
   /** @maxLength 254 */
   email: string;
@@ -442,6 +498,7 @@ export interface AdminUser {
   email: string;
   username: string;
   role: AdminUserRole;
+  emailVerified: boolean;
   createdAt: string;
   membershipStatus: AdminUserMembershipStatus;
   /** @nullable */

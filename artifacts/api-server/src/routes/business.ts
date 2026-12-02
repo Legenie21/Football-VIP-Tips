@@ -10,10 +10,13 @@ import {
   ManageAdminMembershipResponse, ReviewPaymentRequestBody, ReviewPaymentRequestParams, ReviewPaymentRequestResponse,
   UpdateAdminUserBody, UpdateAdminUserParams, UpdateAdminUserResponse, UpdatePaymentInstructionsBody,
   UpdatePaymentInstructionsResponse, UpdatePredictionBody, UpdatePredictionParams, UpdatePredictionResponse,
+  SendAdminEmailVerificationParams, SendAdminEmailVerificationResponse,
 } from "@workspace/api-zod";
 import { accountStore, type AccountStore } from "../lib/account-store";
 import { digest, validSessionToken } from "../lib/account-security";
 import { trustedAccountOrigin } from "./accounts";
+import { EmailCodes, emailCodeStatus } from "../lib/email-codes";
+import { MailDeliveryError } from "../lib/mailtrap";
 import {
   businessStore, membershipIsActive, type AdminUserRecord, type BusinessStore, type MembershipRecord,
   type PaymentRequestRecord, type PaymentSettings, type PredictionRecord,
@@ -40,7 +43,7 @@ function adminMembership(m: MembershipRecord) {
 }
 function adminUser(u: AdminUserRecord) {
   return {
-    id: u.id, email: u.email, username: u.username, role: u.role, createdAt: u.createdAt,
+    id: u.id, email: u.email, username: u.username, role: u.role, createdAt: u.createdAt, emailVerified: u.emailVerified,
     membershipStatus: membershipStatus(u.membership), membershipExpiresAt: u.membership?.expiresAt ?? null,
   };
 }
@@ -62,7 +65,7 @@ function instructions(s: PaymentSettings) {
 const wrap = (handler: (req: Request, res: Response, next: NextFunction) => Promise<void>): RequestHandler =>
   (req, res, next) => { handler(req, res, next).catch(next); };
 
-export function createBusinessRouter(store: BusinessStore = businessStore, accounts: AccountStore = accountStore): IRouter {
+export function createBusinessRouter(store: BusinessStore = businessStore, accounts: AccountStore = accountStore, codes = new EmailCodes()): IRouter {
   const router: IRouter = Router();
   router.use(cookieParser());
 
@@ -285,9 +288,26 @@ export function createBusinessRouter(store: BusinessStore = businessStore, accou
     res.json(UpdateAdminUserResponse.parse(adminUser(result.user)));
   }));
 
+  admin.post("/users/:userId/email-verification", wrap(async (req, res) => {
+    const params = SendAdminEmailVerificationParams.safeParse(req.params);
+    if (!params.success) { res.status(400).json({ error: "Compte invalide." }); return; }
+    const target = (await store.listUsers()).find(u => u.id === params.data.userId);
+    if (!target) { res.status(404).json({ error: "Compte introuvable." }); return; }
+    const actor = await currentUser(req, res);
+    if (!await accounts.consumeLimit(digest(`admin-email:${actor!.id}`), 20, 3600) ||
+        !await accounts.consumeLimit(digest(`email-send:verify_email:${target.email}`), 5, 3600)) {
+      res.setHeader("Retry-After", "3600");
+      res.status(429).json({ error: "Trop de demandes. Réessayez dans une heure." }); return;
+    }
+    if (!target.emailVerified) await codes.issue(target.id, target.email, "verify_email");
+    res.json(SendAdminEmailVerificationResponse.parse(emailCodeStatus));
+  }));
   router.use("/admin", admin);
 
   router.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+    if (error instanceof MailDeliveryError) {
+      res.status(503).json({ error: "L’envoi Mailtrap a échoué. Vérifiez la configuration d’envoi dans Plesk.", code: "EMAIL_DELIVERY_UNAVAILABLE" }); return;
+    }
     // Never log SQL, parameters, cookies or raw database errors.
     const code = (error as { code?: string })?.code;
     const safe = ["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "ER_ACCESS_DENIED_ERROR", "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "ER_BAD_FIELD_ERROR"];

@@ -6,6 +6,7 @@ import type { AccountUser } from "@workspace/api-zod";
 import { createBusinessRouter } from "../src/routes/business";
 import type { AccountStore } from "../src/lib/account-store";
 import { digest, newSessionToken } from "../src/lib/account-security";
+import { EmailCodes } from "../src/lib/email-codes";
 import {
   extendedPeriod, type AdminUserRecord, type BusinessStore, type MembershipRecord, type PaymentRequestRecord,
   type PaymentSettings, type PredictionRecord,
@@ -17,7 +18,7 @@ class Accounts implements AccountStore {
   async consumeLimit() { return true; }
   async findByEmail() { return null; }
   async createAccount() {}
-  async openSession() {}
+  async openSession() { return true; }
   async readSession(hash: string) { return this.sessions.get(hash) ?? null; }
   async revokeSession() {}
 }
@@ -26,7 +27,7 @@ class Business implements BusinessStore {
   predictions: PredictionRecord[] = [];
   memberships = new Map<string, MembershipRecord>();
   payments: PaymentRequestRecord[] = [];
-  users: { id: string; email: string; username: string; role: "member" | "admin"; createdAt: Date }[] = [];
+  users: { id: string; email: string; username: string; role: "member" | "admin"; createdAt: Date; emailVerified: boolean }[] = [];
   settings: PaymentSettings = { operator: null, walletNumber: null, walletName: null, instructions: null, monthlyPrice: 1000, currency: "XAF" };
   calls = 0;
   async listPredictions(f: Parameters<BusinessStore["listPredictions"]>[0]) {
@@ -104,6 +105,7 @@ function account(id: string, role: "member" | "admin"): AccountUser {
 async function fixture(run: (ctx: {
   call: (route: string, o?: { method?: string; data?: unknown; as?: "admin" | "member"; noAction?: boolean }) => Promise<globalThis.Response>;
   business: Business;
+  emailRequests: string[];
 }) => Promise<void>) {
   const accounts = new Accounts();
   const business = new Business();
@@ -113,13 +115,18 @@ async function fixture(run: (ctx: {
   business.users.push({ ...account("admin-1", "admin") }, { ...account("member-1", "member") });
   const app = express();
   app.use(express.json());
-  app.use("/api", createBusinessRouter(business, accounts));
+  const emailRequests: string[] = [];
+  const codes = {
+    async issue(id: string) { emailRequests.push(id); },
+  } as unknown as EmailCodes;
+  app.use("/api", createBusinessRouter(business, accounts, codes));
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((r) => server.on("listening", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
     await run({
       business,
+      emailRequests,
       call: (route, o = {}) => fetch(`${base}/api${route}`, {
         method: o.method ?? (o.data === undefined ? "GET" : "POST"),
         headers: {
@@ -135,6 +142,19 @@ async function fixture(run: (ctx: {
     await new Promise<void>((r, j) => server.close((e) => (e ? j(e) : r())));
   }
 }
+
+test("seul l'administrateur renvoie la vérification sans confirmer l'adresse lui-même", () => fixture(async ({ call, business, emailRequests }) => {
+  const route = "/admin/users/member-1/email-verification";
+  assert.equal((await call(route, { method: "POST" })).status, 401);
+  assert.equal((await call(route, { method: "POST", as: "member" })).status, 403);
+  assert.equal((await call(route, { method: "POST", as: "admin", noAction: true })).status, 403);
+  assert.equal((await call(route, { method: "POST", as: "admin" })).status, 200);
+  assert.deepEqual(emailRequests, ["member-1"]);
+  assert.equal(business.users.find(u => u.id === "member-1")!.emailVerified, false);
+  const users = await call("/admin/users", { as: "admin" });
+  assert.equal((await users.json()).find((u: { id: string }) => u.id === "member-1").emailVerified, false);
+  assert.equal((await call("/admin/users/unknown/email-verification", { method: "POST", as: "admin" })).status, 404);
+}));
 
 const pick = { homeTeam: "Coton Sport", awayTeam: "Canon", league: "Elite One", kickoffAt: "2026-12-05T15:00:00.000Z", tier: "vip", market: "1X2", selection: "1" };
 

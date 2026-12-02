@@ -5,8 +5,8 @@ export type StoredAccount = AccountUser & { passwordHash: string };
 export interface AccountStore {
   consumeLimit(key: string, maximum: number, seconds: number): Promise<boolean>;
   findByEmail(email: string): Promise<StoredAccount | null>;
-  createAccount(user: StoredAccount, sessionHash: string, oldSessionHash?: string): Promise<void>;
-  openSession(userId: string, sessionHash: string, oldSessionHash?: string): Promise<void>;
+  createAccount(user: StoredAccount, sessionHash?: string, oldSessionHash?: string): Promise<void>;
+  openSession(userId: string, sessionHash: string, oldSessionHash?: string, expectedPasswordHash?: string): Promise<boolean>;
   readSession(sessionHash: string): Promise<AccountUser | null>;
   revokeSession(sessionHash: string): Promise<void>;
 }
@@ -94,7 +94,7 @@ export const accountStore: AccountStore = {
          VALUES (?, ?, ?, ?, 'member', 0, UTC_TIMESTAMP(3))`,
         [user.id, user.email, user.username, user.passwordHash],
       );
-      await connection.execute(
+      if (sessionHash) await connection.execute(
         `INSERT INTO maestro_sessions (token_hash, user_id, expires_at)
          VALUES (?, ?, TIMESTAMPADD(SECOND, ?, UTC_TIMESTAMP(3)))`,
         [sessionHash, user.id, sessionLifetimeSeconds],
@@ -106,10 +106,18 @@ export const accountStore: AccountStore = {
       throw error;
     } finally { connection.release(); }
   },
-  async openSession(userId, sessionHash, oldSessionHash) {
+  async openSession(userId, sessionHash, oldSessionHash, expectedPasswordHash) {
     const connection = await accountPool().getConnection();
     try {
       await connection.beginTransaction();
+      const [users] = await connection.execute<AccountRow[]>(
+        "SELECT id, password_hash, email_verified FROM maestro_users WHERE id = ? FOR UPDATE", [userId],
+      );
+      // Serializes session creation with password resets. A login that verified
+      // an old password before the reset cannot create a fresh session afterwards.
+      if (!users[0]?.email_verified || (expectedPasswordHash && users[0].password_hash !== expectedPasswordHash)) {
+        await connection.commit(); return false;
+      }
       await connection.execute(
         "DELETE FROM maestro_sessions WHERE user_id = ? AND expires_at <= UTC_TIMESTAMP(3)", [userId],
       );
@@ -120,6 +128,7 @@ export const accountStore: AccountStore = {
       );
       if (oldSessionHash) await connection.execute("DELETE FROM maestro_sessions WHERE token_hash = ?", [oldSessionHash]);
       await connection.commit();
+      return true;
     } catch (error) {
       await connection.rollback();
       throw error;
@@ -129,7 +138,7 @@ export const accountStore: AccountStore = {
     const [rows] = await accountPool().execute<AccountRow[]>(
       `SELECT u.id, u.email, u.username, u.role, u.email_verified, u.created_at
        FROM maestro_sessions s JOIN maestro_users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(3) LIMIT 1`,
+       WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(3) AND u.email_verified = 1 LIMIT 1`,
       [sessionHash],
     );
     return rows[0] ? publicAccount(rows[0]) : null;

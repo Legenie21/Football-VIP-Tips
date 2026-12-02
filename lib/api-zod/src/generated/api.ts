@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Create an active member account without email confirmation
+ * @summary Create a pending account and send an email verification code
  */
 export const registerAccountBodyEmailMax = 254;
 
@@ -30,14 +30,9 @@ export const RegisterAccountBody = zod.object({
 })
 
 export const RegisterAccountResponse = zod.object({
-  "user": zod.object({
-  "id": zod.string(),
-  "email": zod.string(),
-  "username": zod.string(),
-  "role": zod.enum(['member', 'admin']),
-  "emailVerified": zod.boolean(),
-  "createdAt": zod.coerce.date()
-})
+  "message": zod.string(),
+  "retryAfterSeconds": zod.number().int(),
+  "expiresInSeconds": zod.number().int()
 })
 
 
@@ -79,6 +74,77 @@ export const GetAccountSessionResponse = zod.object({
   "emailVerified": zod.boolean(),
   "createdAt": zod.coerce.date()
 }),zod.null()])
+})
+
+
+/**
+ * @summary Send or resend an email verification or password reset code
+ */
+export const requestEmailCodeBodyEmailMax = 254;
+
+
+
+export const RequestEmailCodeBody = zod.object({
+  "email": zod.string().email().max(requestEmailCodeBodyEmailMax),
+  "purpose": zod.enum(['verify_email', 'reset_password'])
+})
+
+export const RequestEmailCodeResponse = zod.object({
+  "message": zod.string(),
+  "retryAfterSeconds": zod.number().int(),
+  "expiresInSeconds": zod.number().int()
+})
+
+
+/**
+ * @summary Consume an email verification code; sign-in is required afterwards
+ */
+export const verifyAccountEmailBodyEmailMax = 254;
+
+export const verifyAccountEmailBodyCodeMin = 6;
+export const verifyAccountEmailBodyCodeMax = 6;
+
+
+export const verifyAccountEmailBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyAccountEmailBody = zod.object({
+  "email": zod.string().email().max(verifyAccountEmailBodyEmailMax),
+  "code": zod.string().min(verifyAccountEmailBodyCodeMin).max(verifyAccountEmailBodyCodeMax).regex(verifyAccountEmailBodyCodeRegExp)
+})
+
+export const VerifyAccountEmailResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Consume a password reset code and replace the password and revoke all sessions
+ */
+export const resetAccountPasswordBodyEmailMax = 254;
+
+export const resetAccountPasswordBodyCodeMin = 6;
+export const resetAccountPasswordBodyCodeMax = 6;
+
+
+export const resetAccountPasswordBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+export const resetAccountPasswordBodyPasswordMin = 6;
+export const resetAccountPasswordBodyPasswordMax = 128;
+
+export const resetAccountPasswordBodyConfirmPasswordMin = 6;
+export const resetAccountPasswordBodyConfirmPasswordMax = 128;
+
+
+
+export const ResetAccountPasswordBody = zod.object({
+  "email": zod.string().email().max(resetAccountPasswordBodyEmailMax),
+  "code": zod.string().min(resetAccountPasswordBodyCodeMin).max(resetAccountPasswordBodyCodeMax).regex(resetAccountPasswordBodyCodeRegExp),
+  "password": zod.string().min(resetAccountPasswordBodyPasswordMin).max(resetAccountPasswordBodyPasswordMax),
+  "confirmPassword": zod.string().min(resetAccountPasswordBodyConfirmPasswordMin).max(resetAccountPasswordBodyConfirmPasswordMax)
+})
+
+export const ResetAccountPasswordResponse = zod.object({
+  "message": zod.string()
 })
 
 
@@ -519,6 +585,7 @@ export const GetAdminUsersResponseItem = zod.object({
   "email": zod.string(),
   "username": zod.string(),
   "role": zod.enum(['member', 'admin']),
+  "emailVerified": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "membershipStatus": zod.enum(['active', 'expired', 'suspended', 'inactive']),
   "membershipExpiresAt": zod.coerce.date().nullable()
@@ -545,9 +612,28 @@ export const UpdateAdminUserResponse = zod.object({
   "email": zod.string(),
   "username": zod.string(),
   "role": zod.enum(['member', 'admin']),
+  "emailVerified": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "membershipStatus": zod.enum(['active', 'expired', 'suspended', 'inactive']),
   "membershipExpiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Send verification instructions to a member without bypassing verification
+ */
+export const sendAdminEmailVerificationPathUserIdMax = 36;
+
+
+
+export const SendAdminEmailVerificationParams = zod.object({
+  "userId": zod.coerce.string().min(1).max(sendAdminEmailVerificationPathUserIdMax)
+})
+
+export const SendAdminEmailVerificationResponse = zod.object({
+  "message": zod.string(),
+  "retryAfterSeconds": zod.number().int(),
+  "expiresInSeconds": zod.number().int()
 })
 
 

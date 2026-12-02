@@ -33,7 +33,7 @@ export interface PaymentSettings {
   instructions: string | null; monthlyPrice: number; currency: string;
 }
 export interface AdminUserRecord {
-  id: string; email: string; username: string; role: Role; createdAt: Date;
+  id: string; email: string; username: string; role: Role; createdAt: Date; emailVerified: boolean;
   membership: MembershipRecord | null;
 }
 export type MembershipAction = { action: "extend"; months: number } | { action: "suspend" | "resume" };
@@ -287,13 +287,13 @@ export const businessStore: BusinessStore = {
   },
   async listUsers() {
     const [rows] = await accountPool().execute<Row[]>(
-      `SELECT u.id, u.email, u.username, u.role, u.created_at,
+      `SELECT u.id, u.email, u.username, u.role, u.created_at, u.email_verified,
          m.user_id, m.starts_at, m.expires_at, m.suspended_at, m.updated_at
        FROM maestro_users u LEFT JOIN maestro_memberships m ON m.user_id = u.id
        ORDER BY u.created_at DESC LIMIT 1000`,
     );
     return rows.map((row) => ({
-      id: row.id, email: row.email, username: row.username, role: row.role, createdAt: fromSql(row.created_at),
+      id: row.id, email: row.email, username: row.username, role: row.role, createdAt: fromSql(row.created_at), emailVerified: Boolean(row.email_verified),
       membership: row.user_id ? membership({ ...row, username: row.username, email: row.email } as Row) : null,
     }));
   },

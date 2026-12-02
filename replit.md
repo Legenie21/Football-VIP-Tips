@@ -43,9 +43,9 @@ _Populate as you build — sharp edges, "always run X before Y" rules._
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
-- Future Cybrancee connection: `docs/cybrancee-configuration.md` and
-  `config/cybrancee.env.example`. Configuration preparation only; no live DB/SMTP
-  connection or direct authentication flows have been implemented or enabled.
+- Accounts use the real Cybrancee MariaDB, not the incidental Postgres database.
+  Mailtrap OTP activation and Plesk variables: `docs/mailtrap-plesk.md`.
+  SQL migrations are manual; never run them against production automatically.
 - Imported site provenance, preservation and current integration stop:
   `docs/restauration-site.md`. Do not connect business routes to an incidental
   `DATABASE_URL`; wait for the actual Cybrancee engine and SMTP details.

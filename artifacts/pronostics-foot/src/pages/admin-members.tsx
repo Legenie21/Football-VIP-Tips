@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAdminMembershipsQueryKey, getGetAdminSummaryQueryKey, getGetAdminUsersQueryKey,
-  useGetAdminUsers, useManageAdminMembership, useUpdateAdminUser,
+  useGetAdminUsers, useManageAdminMembership, useUpdateAdminUser, useSendAdminEmailVerification,
 } from '@workspace/api-client-react';
 import type { AdminUser } from '@workspace/api-client-react';
 import { Crown, Search, ShieldCheck, UserRound } from 'lucide-react';
@@ -16,7 +16,8 @@ const fmt = (value: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'me
 export function AdminMembersTab({ onNotice, onError }: { onNotice: (message: string) => void; onError: (message: string) => void }) {
   const { user: me } = useAppAuth();
   const qc = useQueryClient();
-  const users = useGetAdminUsers({ query: { queryKey: getGetAdminUsersQueryKey() } });
+  const users = useGetAdminUsers({ query: { queryKey: getGetAdminUsersQueryKey(), refetchInterval: 60_000, refetchOnWindowFocus: true, staleTime: 15_000 } });
+  const sendVerification = useSendAdminEmailVerification({ request: maestroActionRequest });
   const updateUser = useUpdateAdminUser({ request: maestroActionRequest });
   const manage = useManageAdminMembership({ request: maestroActionRequest });
   const [search, setSearch] = useState('');
@@ -73,9 +74,14 @@ export function AdminMembersTab({ onNotice, onError }: { onNotice: (message: str
                     <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${u.membershipStatus === 'active' ? 'bg-[hsl(var(--accent)/.3)]' : u.membershipStatus === 'suspended' ? 'bg-[hsl(var(--destructive)/.1)] text-[hsl(var(--destructive))]' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'}`}>{statusLabel[u.membershipStatus]}</span>
                   </div>
                   <p className="mt-1 truncate text-xs text-[hsl(var(--muted-foreground))]">{u.email} · inscrit le {fmt(u.createdAt)}{u.membershipExpiresAt ? ` · VIP jusqu’au ${fmt(u.membershipExpiresAt)}` : ''}</p>
+                  <p className="mt-1 text-xs font-semibold">{u.emailVerified ? 'Adresse e-mail confirmée' : 'Adresse e-mail à confirmer'}</p>
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
+                {!u.emailVerified && <button className="btn-quiet text-xs" disabled={sendVerification.isPending} onClick={() => sendVerification.mutate({ userId: u.id }, {
+                  onSuccess: () => { onNotice('Code de vérification demandé. Le membre doit confirmer lui-même son adresse sur la page « Confirmer mon adresse e-mail ».'); refresh(); },
+                  onError: (e) => onError(apiErrorCode(e) ?? 'Le code n’a pas pu être envoyé.'),
+                })} data-testid={`button-member-email-${u.id}`}>Renvoyer la vérification</button>}
                 <button className="btn-primary text-xs" disabled={busy} onClick={() => vip(u, 'extend')} data-testid={`button-member-vip-${u.id}`}><Crown size={14} /> {u.membershipStatus === 'active' ? 'Prolonger VIP' : 'Donner VIP'}</button>
                 {u.membershipStatus === 'suspended'
                   ? <button className="btn-quiet text-xs" disabled={busy} onClick={() => vip(u, 'resume')} data-testid={`button-member-resume-${u.id}`}>Lever la suspension</button>

@@ -2,9 +2,10 @@
 
 L’inscription, la connexion et le tableau de bord utilisent désormais le parcours
 décrit dans [Comptes membres — activation sur Plesk](member-accounts-plesk.md).
-Il ne nécessite ni SMTP ni confirmation par e-mail. Le reste de ce document
-conserve la préparation antérieure de la messagerie et des fonctions à venir ;
-ses exigences OTP à l’inscription ne s’appliquent plus.
+La confirmation e-mail et la récupération du mot de passe utilisent Mailtrap :
+voir [Activation Mailtrap sur Plesk](mailtrap-plesk.md). Le reste de ce document
+conserve la préparation historique SMTP, qui ne constitue pas la configuration
+de l’API Mailtrap actuelle.
 
 # Préparation du raccordement à Cybrancee
 

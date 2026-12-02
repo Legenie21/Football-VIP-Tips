@@ -142,13 +142,14 @@ hors ligne ; il n'est ni appelé par `app.js` ni requis dans la procédure Plesk
   renseignés séparément, côté serveur, au moment du raccordement.
 - `localhost` peut être correct **si** l'application et MySQL/MariaDB sont
   sur le même hôte. Ne pas le supposer avant confirmation de l'hébergeur.
-- Le passage du code PostgreSQL d'origine à MySQL/MariaDB n'est pas réalisé
-  par cette livraison. Aucun schéma n'est créé, aucun SQL n'est exécuté.
-- L'authentification directe et les OTP restent à implémenter/raccorder.
-  Mailtrap reste déconnecté à la demande du propriétaire.
-- Les routes métier répondent encore intentionnellement **503** ; seule
-  la vérification de vie du serveur est disponible. Les pages signalent
-  que le service est en préparation.
+- Les comptes directs et les fonctions métier utilisent MariaDB. Les scripts
+  `001`, `002` et `003` doivent être appliqués manuellement selon les fonctions
+  activées ; aucun SQL n'est exécuté automatiquement.
+- La vérification d’adresse et les codes de récupération utilisent Mailtrap :
+  voir [Activation Mailtrap sur Plesk](mailtrap-plesk.md) pour les variables et
+  la migration non destructive.
+- Une route qui utilise une base ou une messagerie indisponible renvoie une
+  erreur explicite ; la vérification de vie seule ne valide pas ces services.
 - Aucun build, push GitHub, activation Node.js ou déploiement sur Plesk n'est
   effectué à distance par la création de ces fichiers.
 

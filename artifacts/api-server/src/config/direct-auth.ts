@@ -8,8 +8,8 @@ type Environment = Record<string, string | undefined>;
 export const directAuthPolicy = Object.freeze({
   registrationFields: ["email", "username", "password"],
   loginIdentifiers: ["email"],
-  verifyEmailBeforeActivation: false,
-  registrationOtpChannel: null,
+  verifyEmailBeforeActivation: true,
+  registrationOtpChannel: "email",
   loginOtpRequired: false,
   passwordResetOtpChannel: "email",
   smsRequired: false,

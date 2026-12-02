@@ -2,3 +2,4 @@
 - [Périmètre Maestro Tips VIP](product-scope.md) — ordre de travail, hébergement réel requis, réutilisation et absence de publication sans accord.
 - [Portabilité des livraisons Plesk](plesk-portability.md) — valider le paquet isolé du monorepo, pas seulement sa compilation.
 - [Dépendances du workspace](workspace-dependencies.md) — les pairs optionnels partagés peuvent nécessiter une installation pnpm complète après un ajout filtré.
+- [Environnement des tests SQL](sql-test-environment.md) — le superviseur Shell synchrone peut refuser les sous-processus MariaDB ; distinguer cela d’un échec applicatif.

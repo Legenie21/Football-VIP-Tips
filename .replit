@@ -18,3 +18,13 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+MAILTRAP_FROM_EMAIL = "info@teamprono.com"
+MAILTRAP_FROM_NAME = "teamprono"
+
+[nix]
+channel = "stable-25_05"
+packages = ["mariadb"]

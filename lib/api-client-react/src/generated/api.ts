@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountActionStatus,
   AccountCredentials,
+  AccountPasswordReset,
   AccountRegistration,
   AccountSession,
   AdminMembership,
@@ -34,6 +36,9 @@ import type {
   AdminSummary,
   AdminUser,
   AdminUserUpdate,
+  EmailCodeRequest,
+  EmailCodeStatus,
+  EmailCodeVerification,
   GetAdminPaymentRequestsParams,
   GetPredictionsParams,
   HealthStatus,
@@ -86,9 +91,9 @@ export const getRegisterAccountUrl = () => {
 }
 
 /**
- * @summary Create an active member account without email confirmation
+ * @summary Create a pending account and send an email verification code
  */
-export const registerAccount = async (accountRegistration: AccountRegistration, options?: Parameters<typeof customFetch>[1]): Promise<MemberSession> => {
+export const registerAccount = async (accountRegistration: AccountRegistration, options?: Parameters<typeof customFetch>[1]): Promise<EmailCodeStatus> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -104,7 +109,7 @@ export const registerAccount = async (accountRegistration: AccountRegistration, 
     }
     return headers;
   };
-return customFetch<MemberSession>(getRegisterAccountUrl(),
+return customFetch<EmailCodeStatus>(getRegisterAccountUrl(),
   {
     ...options,
     method: 'POST',
@@ -152,7 +157,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RegisterAccountMutationVariables = {data: BodyType<AccountRegistration>}
 
     /**
- * @summary Create an active member account without email confirmation
+ * @summary Create a pending account and send an email verification code
  */
 export const useRegisterAccount = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerAccount>>, TError,RegisterAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -353,6 +358,270 @@ export function useGetAccountSession<TData = Awaited<ReturnType<typeof getAccoun
 
 
 
+
+export const getRequestEmailCodeUrl = () => {
+
+
+
+
+  return `/api/auth/email-code`
+}
+
+/**
+ * @summary Send or resend an email verification or password reset code
+ */
+export const requestEmailCode = async (emailCodeRequest: EmailCodeRequest, options?: Parameters<typeof customFetch>[1]): Promise<EmailCodeStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmailCodeStatus>(getRequestEmailCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestEmailCodeMutationKey = () => ['requestEmailCode'] as const;
+
+export const getRequestEmailCodeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestEmailCode>>, TError,RequestEmailCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestEmailCode>>, TError,RequestEmailCodeMutationVariables, TContext> => {
+
+const mutationKey = getRequestEmailCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestEmailCode>>, RequestEmailCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestEmailCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestEmailCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestEmailCode>>>
+    export type RequestEmailCodeMutationBody = BodyType<EmailCodeRequest>
+    export type RequestEmailCodeMutationError = ErrorType<void>
+    export type RequestEmailCodeMutationVariables = {data: BodyType<EmailCodeRequest>}
+
+    /**
+ * @summary Send or resend an email verification or password reset code
+ */
+export const useRequestEmailCode = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestEmailCode>>, TError,RequestEmailCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestEmailCode>>,
+        TError,
+        RequestEmailCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestEmailCodeMutationOptions(options), queryClient);
+    }
+
+export const getVerifyAccountEmailUrl = () => {
+
+
+
+
+  return `/api/auth/verify-email`
+}
+
+/**
+ * @summary Consume an email verification code; sign-in is required afterwards
+ */
+export const verifyAccountEmail = async (emailCodeVerification: EmailCodeVerification, options?: Parameters<typeof customFetch>[1]): Promise<AccountActionStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountActionStatus>(getVerifyAccountEmailUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailCodeVerification)
+  }
+);}
+
+
+
+
+
+export const getVerifyAccountEmailMutationKey = () => ['verifyAccountEmail'] as const;
+
+export const getVerifyAccountEmailMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyAccountEmail>>, TError,VerifyAccountEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyAccountEmail>>, TError,VerifyAccountEmailMutationVariables, TContext> => {
+
+const mutationKey = getVerifyAccountEmailMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyAccountEmail>>, VerifyAccountEmailMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyAccountEmail(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyAccountEmailMutationResult = NonNullable<Awaited<ReturnType<typeof verifyAccountEmail>>>
+    export type VerifyAccountEmailMutationBody = BodyType<EmailCodeVerification>
+    export type VerifyAccountEmailMutationError = ErrorType<void>
+    export type VerifyAccountEmailMutationVariables = {data: BodyType<EmailCodeVerification>}
+
+    /**
+ * @summary Consume an email verification code; sign-in is required afterwards
+ */
+export const useVerifyAccountEmail = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyAccountEmail>>, TError,VerifyAccountEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyAccountEmail>>,
+        TError,
+        VerifyAccountEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyAccountEmailMutationOptions(options), queryClient);
+    }
+
+export const getResetAccountPasswordUrl = () => {
+
+
+
+
+  return `/api/auth/reset-password`
+}
+
+/**
+ * @summary Consume a password reset code and replace the password and revoke all sessions
+ */
+export const resetAccountPassword = async (accountPasswordReset: AccountPasswordReset, options?: Parameters<typeof customFetch>[1]): Promise<AccountActionStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountActionStatus>(getResetAccountPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountPasswordReset)
+  }
+);}
+
+
+
+
+
+export const getResetAccountPasswordMutationKey = () => ['resetAccountPassword'] as const;
+
+export const getResetAccountPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAccountPassword>>, TError,ResetAccountPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetAccountPassword>>, TError,ResetAccountPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetAccountPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetAccountPassword>>, ResetAccountPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  resetAccountPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetAccountPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetAccountPassword>>>
+    export type ResetAccountPasswordMutationBody = BodyType<AccountPasswordReset>
+    export type ResetAccountPasswordMutationError = ErrorType<void>
+    export type ResetAccountPasswordMutationVariables = {data: BodyType<AccountPasswordReset>}
+
+    /**
+ * @summary Consume a password reset code and replace the password and revoke all sessions
+ */
+export const useResetAccountPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAccountPassword>>, TError,ResetAccountPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetAccountPassword>>,
+        TError,
+        ResetAccountPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetAccountPasswordMutationOptions(options), queryClient);
+    }
 
 export const getLogoutAccountUrl = () => {
 
@@ -2347,5 +2616,79 @@ export const useUpdateAdminUser = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateAdminUserMutationOptions(options), queryClient);
+    }
+
+export const getSendAdminEmailVerificationUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/users/${userId}/email-verification`
+}
+
+/**
+ * @summary Send verification instructions to a member without bypassing verification
+ */
+export const sendAdminEmailVerification = async (userId: string, options?: Parameters<typeof customFetch>[1]): Promise<EmailCodeStatus> => {
+
+  return customFetch<EmailCodeStatus>(getSendAdminEmailVerificationUrl(userId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSendAdminEmailVerificationMutationKey = () => ['sendAdminEmailVerification'] as const;
+
+export const getSendAdminEmailVerificationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminEmailVerification>>, TError,SendAdminEmailVerificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAdminEmailVerification>>, TError,SendAdminEmailVerificationMutationVariables, TContext> => {
+
+const mutationKey = getSendAdminEmailVerificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAdminEmailVerification>>, SendAdminEmailVerificationMutationVariables> = (props) => {
+          const {userId} = props ?? {};
+
+          return  sendAdminEmailVerification(userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAdminEmailVerificationMutationResult = NonNullable<Awaited<ReturnType<typeof sendAdminEmailVerification>>>
+
+    export type SendAdminEmailVerificationMutationError = ErrorType<void>
+    export type SendAdminEmailVerificationMutationVariables = {userId: string}
+
+    /**
+ * @summary Send verification instructions to a member without bypassing verification
+ */
+export const useSendAdminEmailVerification = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminEmailVerification>>, TError,SendAdminEmailVerificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendAdminEmailVerification>>,
+        TError,
+        SendAdminEmailVerificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendAdminEmailVerificationMutationOptions(options), queryClient);
     }
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearch } from 'wouter';
-import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { useLoginAccount, useRegisterAccount } from '@workspace/api-client-react';
 import { apiErrorCode, apiErrorStatus, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
 import { usePageMeta } from './page-meta';
+import { rememberCodeSent, rememberPendingEmail } from './email-code';
 
 type Mode = 'signin' | 'signup';
 type Errors = Partial<Record<'email' | 'username' | 'password' | 'confirmPassword' | 'form', string>>;
@@ -45,7 +46,7 @@ function serverErrors(mode: Mode, error: unknown): Errors {
   if (status === 400) return { form: mode === 'signup' ? 'Certaines informations ne sont pas acceptées. Vérifiez les champs puis réessayez.' : 'Les informations envoyées sont invalides.' };
   if (status === 403) return { form: 'Requête refusée par sécurité. Rechargez la page puis réessayez.' };
   if (status === 429) return { form: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.' };
-  if (status === 503) return { form: 'Le service des comptes est momentanément indisponible. Aucun compte n’a été ouvert ; réessayez plus tard.' };
+  if (status === 503) return { form: apiErrorCode(error) ?? 'Le service est momentanément indisponible. Réessayez plus tard.' };
   if (status === null) return { form: 'Impossible de joindre le serveur. Vérifiez votre connexion.' };
   return { form: 'Une erreur inattendue est survenue. Réessayez dans un instant.' };
 }
@@ -95,13 +96,25 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
     setErrors(local);
     if (Object.keys(local).length) return;
     try {
-      const result = signup
-        ? await register.mutateAsync({ data: { email: email.trim(), username, password } })
-        : await login.mutateAsync({ data: { email: email.trim(), password } });
+      rememberPendingEmail(email);
+      if (signup) {
+        await register.mutateAsync({ data: { email: email.trim(), username, password } });
+        rememberCodeSent('verify_email', email);
+        setPassword(''); setConfirmPassword('');
+        setLocation(`/verify-email?redirect=${encodeURIComponent(target)}`);
+        return;
+      }
+      const result = await login.mutateAsync({ data: { email: email.trim(), password } });
       setDone(true);
       auth.completeAuthentication?.(result.user);
       setLocation(target);
     } catch (error) {
+      const data = (error as { data?: { code?: string } })?.data;
+      if (!signup && data?.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        setPassword('');
+        setLocation(`/verify-email?redirect=${encodeURIComponent(target)}`);
+        return;
+      }
       setErrors(serverErrors(mode, error));
     }
   }
@@ -118,7 +131,8 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
       <section className="surface arrive mx-auto w-full max-w-[440px] p-6 sm:p-8" aria-labelledby="auth-title">
         <p className="eyebrow">{signup ? 'Nouveau membre' : 'Espace membre'}</p>
         <h1 id="auth-title" className="display-font mt-2 text-2xl font-bold tracking-tight">{signup ? 'Créer votre compte' : 'Ravi de vous revoir'}</h1>
-        <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{signup ? 'Renseignez vos informations et confirmez votre mot de passe. Votre session s’ouvre dès la création.' : 'Connectez-vous avec votre e-mail et votre mot de passe.'}</p>
+        <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{signup ? 'Créez votre compte, puis confirmez votre adresse e-mail avec le code reçu avant de vous connecter.' : 'Connectez-vous avec votre e-mail et votre mot de passe.'}</p>
+        {!signup && (new URLSearchParams(search).has('emailVerified') || new URLSearchParams(search).has('passwordReset')) && <p role="status" className="mt-4 rounded-xl bg-[hsl(var(--secondary))] p-3 text-sm">{new URLSearchParams(search).has('emailVerified') ? 'Adresse e-mail confirmée. Vous pouvez vous connecter.' : 'Mot de passe modifié. Reconnectez-vous avec votre nouveau mot de passe.'}</p>}
 
         {auth.status === 'error' && <p className="mt-4 rounded-xl bg-[hsl(var(--accent)/.18)] p-3 text-xs leading-5" data-testid="status-session-check">La vérification de session a échoué ; vous pouvez tout de même essayer de vous connecter.</p>}
 
@@ -154,7 +168,10 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
             {pending ? <><LoaderCircle size={16} className="animate-spin" /> {signup ? 'Création du compte…' : 'Connexion…'}</> : <>{signup ? 'Inscription' : 'Se connecter'} <ArrowRight size={16} /></>}
           </button>
         </form>
-        {!signup && <p className="mt-4 flex items-start gap-2 text-[11px] leading-4 text-[hsl(var(--muted-foreground))]" data-testid="text-forgot-unavailable"><LockKeyhole size={13} className="mt-px shrink-0" />Mot de passe oublié : la réinitialisation par e-mail n’est pas encore disponible.</p>}
+        <div className="mt-4 flex flex-col items-start gap-3 text-xs font-bold text-[hsl(var(--primary))]">
+          {!signup && <Link href="/forgot-password" onClick={() => rememberPendingEmail(email)} data-testid="link-forgot-password">Mot de passe oublié ?</Link>}
+          <Link href="/verify-email" onClick={() => rememberPendingEmail(email)} data-testid="link-verify-email">Confirmer mon adresse e-mail</Link>
+        </div>
         <p className="mt-5 border-t border-[hsl(var(--border))] pt-4 text-center text-xs text-[hsl(var(--muted-foreground))]">
           {signup ? <>Déjà membre ? <Link href={`/sign-in${search ? `?${search}` : ''}`} className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-in">Se connecter</Link></> : <>Pas encore de compte ? <Link href={`/sign-up${search ? `?${search}` : ''}`} className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-up">Créer un compte</Link></>}
         </p>

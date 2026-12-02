@@ -25,6 +25,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuthAdapter, apiErrorCode, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
 import { AdminMembersTab } from '@/pages/admin-members';
 import { MemberAuthPage } from '@/pages/member-auth';
+import { EmailCodePage } from '@/pages/email-code';
 import { MemberDashboardPage } from '@/pages/member-dashboard';
 import NotFound from '@/pages/not-found';
 
@@ -575,6 +576,8 @@ function Router() {
     <Route path="/" component={Home} />
     <Route path="/sign-in/*?">{() => <MemberAuthPage mode="signin" />}</Route>
     <Route path="/sign-up/*?">{() => <MemberAuthPage mode="signup" />}</Route>
+    <Route path="/verify-email">{() => <EmailCodePage key="verify-email" purpose="verify_email" />}</Route>
+    <Route path="/forgot-password">{() => <EmailCodePage key="forgot-password" purpose="reset_password" />}</Route>
     <Route path="/dashboard">{() => <MemberDashboardPage Frame={PageFrame} />}</Route>
     <Route path="/vip" component={VipPage} />
     <Route path="/admin" component={AdminPage} />

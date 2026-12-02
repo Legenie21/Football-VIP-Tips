@@ -21,7 +21,7 @@ paths:
     post:
       operationId: registerAccount
       tags: [accounts]
-      summary: Create an active member account without email confirmation
+      summary: Create a pending account and send an email verification code
       requestBody:
         required: true
         content:
@@ -29,10 +29,10 @@ paths:
             schema: { $ref: "#/components/schemas/AccountRegistration" }
       responses:
         "201":
-          description: Account created and session opened
+          description: Account created; email verification required before sign-in
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/MemberSession" }
+              schema: { $ref: "#/components/schemas/EmailCodeStatus" }
         "400": { description: Invalid fields }
         "403": { description: Untrusted request origin }
         "409": { description: Email or username unavailable }
@@ -56,7 +56,7 @@ paths:
               schema: { $ref: "#/components/schemas/MemberSession" }
         "400": { description: Invalid fields }
         "401": { description: Invalid credentials }
-        "403": { description: Untrusted request origin }
+        "403": { description: Untrusted origin or email verification required }
         "429": { description: Too many attempts }
         "503": { description: Database unavailable or configuration incomplete }
   /auth/session:
@@ -71,6 +71,66 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AccountSession" }
         "503": { description: Database unavailable }
+  /auth/email-code:
+    post:
+      operationId: requestEmailCode
+      tags: [accounts]
+      summary: Send or resend an email verification or password reset code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailCodeRequest" }
+      responses:
+        "200":
+          description: Generic acknowledgement regardless of whether the account exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeStatus" }
+        "400": { description: Invalid request }
+        "403": { description: Untrusted origin }
+        "429": { description: Too many requests }
+        "503": { description: Email or storage service unavailable }
+  /auth/verify-email:
+    post:
+      operationId: verifyAccountEmail
+      tags: [accounts]
+      summary: Consume an email verification code; sign-in is required afterwards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailCodeVerification" }
+      responses:
+        "200":
+          description: Address verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountActionStatus" }
+        "400": { description: "Invalid, expired, exhausted or already used code" }
+        "403": { description: Untrusted origin }
+        "429": { description: Too many attempts }
+        "503": { description: Service unavailable }
+  /auth/reset-password:
+    post:
+      operationId: resetAccountPassword
+      tags: [accounts]
+      summary: Consume a password reset code and replace the password and revoke all sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountPasswordReset" }
+      responses:
+        "200":
+          description: Password changed; sign-in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountActionStatus" }
+        "400": { description: Invalid fields or invalid code }
+        "403": { description: Untrusted origin }
+        "429": { description: Too many attempts }
+        "503": { description: Service unavailable }
   /auth/logout:
     post:
       operationId: logoutAccount
@@ -536,6 +596,27 @@ paths:
           description: Administrator access required
         "404":
           description: Account not found
+  /admin/users/{userId}/email-verification:
+    post:
+      operationId: sendAdminEmailVerification
+      tags: [admin]
+      summary: Send verification instructions to a member without bypassing verification
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 36 }
+      responses:
+        "200":
+          description: Verification requested
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeStatus" }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator required }
+        "404": { description: Account not found }
+        "429": { description: Too many requests }
+        "503": { description: Service unavailable }
 components:
   securitySchemes:
     clerkSession:
@@ -547,6 +628,41 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    EmailCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [email, purpose]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        purpose: { type: string, enum: [verify_email, reset_password] }
+    EmailCodeVerification:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: "^[0-9]{6}$", minLength: 6, maxLength: 6 }
+    AccountPasswordReset:
+      type: object
+      additionalProperties: false
+      required: [email, code, password, confirmPassword]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: "^[0-9]{6}$", minLength: 6, maxLength: 6 }
+        password: { type: string, minLength: 6, maxLength: 128 }
+        confirmPassword: { type: string, minLength: 6, maxLength: 128 }
+    EmailCodeStatus:
+      type: object
+      required: [message, retryAfterSeconds, expiresInSeconds]
+      properties:
+        message: { type: string }
+        retryAfterSeconds: { type: integer }
+        expiresInSeconds: { type: integer }
+    AccountActionStatus:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
     AccountRegistration:
       type: object
       additionalProperties: false
@@ -759,10 +875,11 @@ components:
         email: { type: string }
         username: { type: string }
         role: { type: string, enum: [member, admin] }
+        emailVerified: { type: boolean }
         createdAt: { type: string, format: date-time }
         membershipStatus: { type: string, enum: [active, expired, suspended, inactive] }
         membershipExpiresAt: { type: ["string", "null"], format: date-time }
-      required: [id, email, username, role, createdAt, membershipStatus, membershipExpiresAt]
+      required: [id, email, username, role, emailVerified, createdAt, membershipStatus, membershipExpiresAt]
     AdminUserUpdate:
       type: object
       additionalProperties: false

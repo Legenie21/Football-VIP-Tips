@@ -2,17 +2,17 @@
 
 ## Parcours livré
 
-- Inscription par e-mail, nom d’utilisateur et mot de passe, sans confirmation par e-mail.
-- Le compte est actif immédiatement ; une session est ouverte et l’utilisateur accède à `/dashboard`.
+- Inscription par e-mail, nom d’utilisateur, mot de passe et confirmation du mot de passe.
+- Le compte reste en attente jusqu’à la confirmation du code e-mail, puis l’utilisateur se connecte pour accéder à `/dashboard`.
 - Connexion ultérieure par e-mail et mot de passe, puis déconnexion avec révocation de la session côté serveur.
 - E-mails uniques après normalisation en minuscules, noms d’utilisateur uniques sans distinction de casse.
-- Mot de passe : 12 à 128 caractères. Nom d’utilisateur : 3 à 30 lettres ASCII, chiffres, `.`, `_` ou `-`.
+- Mot de passe : 6 à 128 caractères. Nom d’utilisateur : 3 à 30 lettres ASCII, chiffres, `.`, `_` ou `-`.
 - Tous les nouveaux comptes ont le rôle `member`. Aucun compte n’est promu administrateur automatiquement.
-- L’adresse reste **non vérifiée** : elle ne constitue pas une preuve de propriété.
+- Une adresse non vérifiée ne permet pas l’accès membre, même avec une ancienne session.
 - Le tableau de bord affiche le profil réel, sans statistiques ni abonnement VIP fictifs.
 
-Mailtrap, la récupération du mot de passe et le raccordement des pronostics/abonnements ne font pas partie de cette activation.
-Le site n’envoie aucun e-mail lors de l’inscription.
+Mailtrap envoie uniquement les codes de confirmation d’adresse et de récupération du mot de passe.
+Voir [Configuration Mailtrap](mailtrap-plesk.md) pour l’activation et la migration.
 
 ## 1. Créer les tables dans la vraie base MariaDB
 
@@ -21,6 +21,8 @@ Dans Plesk → Bases de données → phpMyAdmin, sélectionner la base du site.
 Ouvrir **SQL**, puis exécuter intégralement :
 
 [`scripts/sql/001-member-accounts.sql`](../scripts/sql/001-member-accounts.sql)
+
+Puis exécuter [`scripts/sql/003-email-otp.sql`](../scripts/sql/003-email-otp.sql).
 
 Ce SQL ajoute seulement `maestro_users`, `maestro_sessions` et `maestro_auth_limits`.
 Il ne supprime et ne remplace aucune donnée. Il peut être réexécuté sans effacer les comptes.
@@ -49,8 +51,9 @@ L’adresse `localhost` affichée dans phpMyAdmin désigne son serveur, pas une 
 - Sur boucle locale uniquement : TLS est désactivé par défaut ; `CYBRANCEE_DB_TLS=false` peut l’expliciter.
 - Sur un hôte distant : TLS vérifié est obligatoire. Fournir `CYBRANCEE_DB_CA` si un certificat d’autorité privé est requis.
 - Ne jamais désactiver la validation du certificat et ne pas ouvrir l’accès public à MariaDB pour faire fonctionner l’aperçu Replit.
-- Les paramètres SMTP et OTP ne sont pas requis. Le validateur historique `check:direct-auth-config` concerne la préparation de la messagerie, pas ce parcours.
-- Les sessions utilisent des jetons opaques aléatoires ; seule leur empreinte est stockée. Elles n’ont pas besoin d’un secret de signature. Un `SESSION_SECRET` déjà configuré peut être conservé, mais n’est pas utilisé par ce mécanisme.
+- Configurer `MAILTRAP_API_TOKEN`, `MAILTRAP_FROM_EMAIL=info@teamprono.com` et `MAILTRAP_FROM_NAME=teamprono`.
+- Définir `SESSION_SECRET` avec au moins 32 caractères aléatoires. Les codes sont protégés par HMAC à partir de ce secret ; le garder stable entre les redémarrages. Aucun `AUTH_OTP_SECRET` ni SMTP n’est requis par ce parcours.
+- Les sessions restent des jetons opaques aléatoires dont seule l’empreinte est stockée.
 - Hors du domaine officiel, configurer `AUTH_PUBLIC_ORIGIN` avec l’origine HTTPS réelle. Ne pas ajouter de chemin.
 
 Le SQL refuse explicitement les inscriptions si les identifiants, le réseau ou les tables sont indisponibles.
@@ -68,12 +71,14 @@ Ne pas remplacer manuellement `app.js` ou les fichiers de la livraison.
 
 ## 4. Vérifier après activation réelle
 
-1. Ouvrir `/sign-up`, créer un compte de test distinct avec les trois champs.
-2. Vérifier l’arrivée sur `/dashboard`, le nom d’utilisateur et l’e-mail.
+1. Ouvrir `/sign-up`, créer un compte distinct avec une adresse accessible et confirmer le mot de passe.
+2. Vérifier l’arrivée sur `/verify-email`, saisir le code reçu, puis se connecter et ouvrir `/dashboard`.
 3. Recharger le tableau de bord : la session doit être conservée.
 4. Se déconnecter, puis vérifier que `/dashboard` exige une connexion.
 5. Se reconnecter avec le même e-mail et le mot de passe.
 6. Vérifier qu’un doublon et un mauvais mot de passe sont refusés.
+7. Utiliser « Mot de passe oublié » pour recevoir un code et définir deux saisies identiques du nouveau mot de passe. Vérifier la révocation des anciennes sessions et le refus de l’ancien mot de passe.
+8. Dans l’administration, vérifier le statut d’adresse et le renvoi de vérification d’un compte non confirmé.
 
 `/api/healthz` vérifie uniquement le serveur. `/api/auth/session` renvoie un visiteur anonyme
 sans lire MariaDB lorsqu’aucun cookie valide n’est présent. Ces deux réponses ne suffisent donc pas à valider le raccordement SQL.
@@ -86,6 +91,8 @@ sans lire MariaDB lorsqu’aucun cookie valide n’est présent. Ces deux répon
 - Origine vérifiée et en-tête non simple requis sur les formulaires pour empêcher les soumissions intersites.
 - Requêtes SQL paramétrées, limites d’essais persistées, erreurs sans identifiants ou mots de passe.
 - Aucune promotion administrateur par l’inscription.
+- OTP à 6 chiffres, 10 minutes, 5 essais par code, au plus un envoi par minute et 5 demandes par heure et par adresse/usage. Renvoi : ancien code invalidé. Vérification et réinitialisation ont des codes distincts.
+- Réinitialisation et consommation du code atomiques, avec révocation de toutes les sessions.
 - Tests applicatifs : `pnpm --filter @workspace/api-server run test:accounts`.
   Sans base de test, le test MariaDB est explicitement ignoré : les autres utilisent un double limité aux tests.
 - GitHub exécute aussi ce test contre une MariaDB 11.4 éphémère et isolée avant de préparer la livraison.

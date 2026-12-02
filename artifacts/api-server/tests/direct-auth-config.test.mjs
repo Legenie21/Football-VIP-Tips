@@ -75,9 +75,9 @@ test("les secrets faibles ou réutilisés sont refusés", () => {
   assert.throws(() => loadDirectAuthInfrastructureConfig({ ...env, AUTH_OTP_SECRET: env.SESSION_SECRET }),
     DirectAuthConfigurationError);
 });
-test("la politique active les comptes sans OTP à l'inscription ou à la connexion", () => {
-  assert.equal(directAuthPolicy.verifyEmailBeforeActivation, false);
-  assert.equal(directAuthPolicy.registrationOtpChannel, null);
+test("la politique exige l'OTP e-mail à l'inscription mais pas à la connexion", () => {
+  assert.equal(directAuthPolicy.verifyEmailBeforeActivation, true);
+  assert.equal(directAuthPolicy.registrationOtpChannel, "email");
   assert.equal(directAuthPolicy.passwordResetOtpChannel, "email");
   assert.equal(directAuthPolicy.loginOtpRequired, false);
   assert.equal(directAuthPolicy.smsRequired, false);

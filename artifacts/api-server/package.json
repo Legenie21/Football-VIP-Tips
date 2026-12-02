@@ -8,6 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "check:direct-auth-config": "node ./scripts/check-direct-auth-config.mjs",
+    "check:mailtrap": "node ./scripts/check-mailtrap.mjs",
     "test:direct-auth-config": "node --test ./tests/direct-auth-config.test.mjs",
     "test:accounts": "node ./scripts/test-accounts.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
