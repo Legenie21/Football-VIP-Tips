@@ -17,12 +17,13 @@ Le parcours demandé maintenant est une inscription avec e-mail, nom d’utilisa
 
 Le propriétaire demande un minimum de 6 caractères pour le mot de passe à
 l'inscription, et des pages Connexion et Inscription séparées sans onglets
-côte à côte.
+côte à côte. L'utilisateur doit confirmer son mot de passe à l'inscription.
 
 **Why:** demande explicite du propriétaire.
 
 **How to apply:** appliquer le même minimum au formulaire et au serveur ;
 conserver des liens simples entre les deux pages plutôt qu'un sélecteur d'onglets.
+Exiger deux saisies identiques avant d'envoyer la demande d'inscription.
 
 La récupération de mot de passe par OTP e-mail reste une exigence antérieure, distincte du nouveau parcours d’inscription. Mailtrap doit être raccordé plus tard.
 

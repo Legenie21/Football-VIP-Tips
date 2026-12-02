@@ -7,7 +7,7 @@ import { apiErrorCode, apiErrorStatus, maestroActionRequest, useAppAuth } from '
 import { usePageMeta } from './page-meta';
 
 type Mode = 'signin' | 'signup';
-type Errors = Partial<Record<'email' | 'username' | 'password' | 'form', string>>;
+type Errors = Partial<Record<'email' | 'username' | 'password' | 'confirmPassword' | 'form', string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,30}$/;
@@ -17,7 +17,7 @@ function safeRedirect(search: string) {
   return value && ['/', '/dashboard', '/vip', '/admin'].includes(value) ? value : '/dashboard';
 }
 
-function validate(mode: Mode, email: string, username: string, password: string): Errors {
+function validate(mode: Mode, email: string, username: string, password: string, confirmPassword: string): Errors {
   const e: Errors = {};
   if (!email.trim()) e.email = 'Indiquez votre adresse e-mail.';
   else if (email.trim().length > 254 || !EMAIL_RE.test(email.trim())) e.email = 'Adresse e-mail invalide.';
@@ -26,6 +26,8 @@ function validate(mode: Mode, email: string, username: string, password: string)
     else if (!USERNAME_RE.test(username)) e.username = 'De 3 à 30 caractères : lettres sans accent, chiffres, point, tiret ou tiret bas.';
     if (password.length < 6) e.password = 'Au moins 6 caractères.';
     else if (password.length > 128) e.password = '128 caractères maximum.';
+    if (!confirmPassword) e.confirmPassword = 'Confirmez votre mot de passe.';
+    else if (confirmPassword !== password) e.confirmPassword = 'Les deux mots de passe ne correspondent pas.';
   } else if (!password) e.password = 'Indiquez votre mot de passe.';
   else if (password.length > 128) e.password = '128 caractères maximum.';
   return e;
@@ -70,7 +72,9 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [show, setShow] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState(false);
@@ -79,7 +83,7 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
   const pending = register.isPending || login.isPending || done;
   const formErrorRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setErrors({}); setTouched(false); setPassword(''); }, [mode]);
+  useEffect(() => { setErrors({}); setTouched(false); setPassword(''); setConfirmPassword(''); setShowConfirmation(false); }, [mode]);
   useEffect(() => { if (errors.form) formErrorRef.current?.focus(); }, [errors.form]);
 
   if (auth.isSignedIn && !done) return <Redirect to={target} replace />;
@@ -87,7 +91,7 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched(true);
-    const local = validate(mode, email, username, password);
+    const local = validate(mode, email, username, password, confirmPassword);
     setErrors(local);
     if (Object.keys(local).length) return;
     try {
@@ -101,9 +105,9 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
       setErrors(serverErrors(mode, error));
     }
   }
-  const live = (next: Partial<{ email: string; username: string; password: string }>) => {
+  const live = (next: Partial<{ email: string; username: string; password: string; confirmPassword: string }>) => {
     if (!touched) return;
-    const v = validate(mode, next.email ?? email, next.username ?? username, next.password ?? password);
+    const v = validate(mode, next.email ?? email, next.username ?? username, next.password ?? password, next.confirmPassword ?? confirmPassword);
     setErrors((prev) => ({ ...v, form: prev.form }));
   };
   const pwLen = password.length;
@@ -114,7 +118,7 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
       <section className="surface arrive mx-auto w-full max-w-[440px] p-6 sm:p-8" aria-labelledby="auth-title">
         <p className="eyebrow">{signup ? 'Nouveau membre' : 'Espace membre'}</p>
         <h1 id="auth-title" className="display-font mt-2 text-2xl font-bold tracking-tight">{signup ? 'Créer votre compte' : 'Ravi de vous revoir'}</h1>
-        <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{signup ? 'Trois champs, aucun code à recevoir. Votre session s’ouvre dès la création.' : 'Connectez-vous avec votre e-mail et votre mot de passe.'}</p>
+        <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{signup ? 'Renseignez vos informations et confirmez votre mot de passe. Votre session s’ouvre dès la création.' : 'Connectez-vous avec votre e-mail et votre mot de passe.'}</p>
 
         {auth.status === 'error' && <p className="mt-4 rounded-xl bg-[hsl(var(--accent)/.18)] p-3 text-xs leading-5" data-testid="status-session-check">La vérification de session a échoué ; vous pouvez tout de même essayer de vous connecter.</p>}
 
@@ -138,6 +142,14 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
               <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--primary))]" aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={show} data-testid="button-toggle-password">{show ? <EyeOff size={17} /> : <Eye size={17} />}</button>
             </div>
           </Field>
+          {signup && <Field id="confirm-password" label="Confirmer le mot de passe" error={errors.confirmPassword}>
+            <div className="relative">
+              <input id="confirm-password" type={showConfirmation ? 'text' : 'password'} autoComplete="new-password" className="input-field pr-12" value={confirmPassword} minLength={6} maxLength={128} required disabled={pending}
+                aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
+                onChange={(e) => { setConfirmPassword(e.target.value); live({ confirmPassword: e.target.value }); }} data-testid="input-confirm-password" />
+              <button type="button" onClick={() => setShowConfirmation((v) => !v)} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" aria-label={showConfirmation ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'} aria-pressed={showConfirmation} data-testid="button-toggle-confirm-password">{showConfirmation ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+            </div>
+          </Field>}
           <button type="submit" className={`btn-primary w-full ${signup ? 'btn-signup' : ''}`} disabled={pending} data-testid="button-submit-auth">
             {pending ? <><LoaderCircle size={16} className="animate-spin" /> {signup ? 'Création du compte…' : 'Connexion…'}</> : <>{signup ? 'Inscription' : 'Se connecter'} <ArrowRight size={16} /></>}
           </button>
