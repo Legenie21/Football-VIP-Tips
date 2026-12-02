@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Route, Switch, Link, Router as WouterRouter, Redirect, useLocation } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { BrandLogo } from '@/components/brand-logo';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuthAdapter, apiErrorCode, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
@@ -35,7 +36,7 @@ function stripBase(path: string) { return basePath && path.startsWith(basePath) 
 
 const clerkAppearance = {
   theme: shadcn, cssLayerName: 'clerk',
-  options: { logoPlacement: 'inside' as const, logoLinkUrl: basePath || '/', logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
+  options: { logoPlacement: 'inside' as const, logoLinkUrl: basePath || '/', logoImageUrl: `${window.location.origin}${basePath}/teamprono-logo.webp` },
   variables: {
     colorPrimary: 'hsl(var(--primary))', colorForeground: 'hsl(var(--foreground))', colorMutedForeground: 'hsl(var(--muted-foreground))',
     colorDanger: 'hsl(var(--destructive))', colorBackground: 'hsl(var(--card))', colorInput: 'hsl(var(--background))',
@@ -82,7 +83,7 @@ function SiteHeader() {
   return <header className="relative z-20 border-b border-[hsl(var(--border))] bg-[hsl(var(--background)/.94)]">
     <div className="page-shell flex h-[74px] items-center justify-between">
       <Link href="/" className="flex items-center gap-3" data-testid="link-home">
-        <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} strokeWidth={2.4} /></span>
+        <BrandLogo className="h-12 w-12" />
         <strong className="display-font block text-[15px] leading-tight">teamprono</strong>
       </Link>
       <nav className={`${open ? 'absolute left-0 right-0 top-[73px] flex flex-col border-b bg-[hsl(var(--background))] p-5 shadow-md' : 'hidden'} gap-6 text-sm font-semibold lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
@@ -121,7 +122,7 @@ function PageFrame({ children, notice, clearNotice, landing }: { children: React
     <SiteHeader />{children}
     <footer className="mt-20 border-t-4 border-t-[hsl(var(--primary))] border-[hsl(var(--border))] py-8">
       <div className="page-shell flex flex-col justify-between gap-4 text-xs text-[hsl(var(--muted-foreground))] sm:flex-row sm:items-center">
-        <span>© {new Date().getFullYear()} teamprono · Yaoundé, Cameroun</span>
+        <span className="flex items-center gap-3"><BrandLogo className="h-10 w-10" />© {new Date().getFullYear()} teamprono · Yaoundé, Cameroun</span>
         <span className="flex items-center gap-2"><ShieldCheck size={14} /> Pronostics informatifs, jamais une certitude.</span>
       </div>
     </footer>{notice && clearNotice && <Notice message={notice} onClose={clearNotice} />}

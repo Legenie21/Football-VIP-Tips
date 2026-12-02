@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearch } from 'wouter';
-import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole, Trophy } from 'lucide-react';
+import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
 import { useLoginAccount, useRegisterAccount } from '@workspace/api-client-react';
 import { apiErrorCode, apiErrorStatus, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
 import { usePageMeta } from './page-meta';
@@ -109,7 +110,7 @@ export function MemberAuthPage({ mode }: { mode: Mode }) {
 
   return <div className="min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
     <div className="page-shell flex min-h-[100dvh] flex-col justify-center py-10">
-      <div className="mb-6 text-center"><Link href="/" className="inline-flex items-center gap-3" data-testid="link-auth-home"><span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} /></span><span className="display-font text-left text-sm font-bold">teamprono</span></Link></div>
+      <div className="mb-6 text-center"><Link href="/" className="inline-flex" data-testid="link-auth-home"><BrandLogo className="h-24 w-24" /></Link></div>
       <section className="surface arrive mx-auto w-full max-w-[440px] p-6 sm:p-8" aria-labelledby="auth-title">
         <p className="eyebrow">{signup ? 'Nouveau membre' : 'Espace membre'}</p>
         <h1 id="auth-title" className="display-font mt-2 text-2xl font-bold tracking-tight">{signup ? 'Créer votre compte' : 'Ravi de vous revoir'}</h1>
