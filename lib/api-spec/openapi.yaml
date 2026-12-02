@@ -377,6 +377,25 @@ paths:
           description: Administrator access required
         "404":
           description: Prediction not found
+    delete:
+      operationId: deletePrediction
+      tags: [admin]
+      summary: Delete a prediction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Prediction deleted
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator access required
+        "404":
+          description: Prediction not found
   /admin/payment-requests:
     get:
       operationId: getAdminPaymentRequests
@@ -466,6 +485,57 @@ paths:
           description: Sign-in required
         "403":
           description: Administrator access required
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List member accounts with their role and VIP status
+      responses:
+        "200":
+          description: Member accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator access required
+  /admin/users/{userId}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Change a member account role
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          description: Invalid change
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator access required
+        "404":
+          description: Account not found
 components:
   securitySchemes:
     clerkSession:
@@ -602,6 +672,8 @@ components:
         suspendedAt: { type: ["string", "null"], format: date-time }
         updatedAt: { type: string, format: date-time }
         status: { type: string, enum: [active, expired, suspended] }
+        username: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
       required: [userId, startsAt, expiresAt, suspendedAt, updatedAt, status]
     AdminMembershipAction:
       type: object
@@ -626,7 +698,8 @@ components:
         operator: { type: string, enum: [MTN, ORANGE] }
         walletNumber: { type: string, minLength: 5 }
         walletName: { type: string, minLength: 1 }
-        instructions: { type: string, minLength: 1 }
+        instructions: { type: string, minLength: 1, maxLength: 2000 }
+        monthlyPrice: { type: integer, minimum: 100, maximum: 1000000 }
       required: [operator, walletNumber, walletName, instructions]
     PaymentRequestInput:
       type: object
@@ -660,6 +733,8 @@ components:
         adminNote: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
         reviewedAt: { type: ["string", "null"], format: date-time }
+        username: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
       required: [id, userId, operator, transactionReference, amount, currency, status, adminNote, createdAt, reviewedAt]
     PaymentReviewInput:
       type: object
@@ -675,5 +750,23 @@ components:
         activeMembers: { type: integer }
         pendingPayments: { type: integer }
         hitRate: { type: number }
+        totalMembers: { type: integer }
       required: [totalPredictions, todayPredictions, activeMembers, pendingPayments, hitRate]
+    AdminUser:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        username: { type: string }
+        role: { type: string, enum: [member, admin] }
+        createdAt: { type: string, format: date-time }
+        membershipStatus: { type: string, enum: [active, expired, suspended, inactive] }
+        membershipExpiresAt: { type: ["string", "null"], format: date-time }
+      required: [id, email, username, role, createdAt, membershipStatus, membershipExpiresAt]
+    AdminUserUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        role: { type: string, enum: [member, admin] }
+      required: [role]
 

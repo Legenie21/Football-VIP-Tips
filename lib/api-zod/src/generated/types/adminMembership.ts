@@ -17,4 +17,8 @@ export interface AdminMembership {
   suspendedAt: Date | null;
   updatedAt: Date;
   status: AdminMembershipStatus;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  email?: string | null;
 }

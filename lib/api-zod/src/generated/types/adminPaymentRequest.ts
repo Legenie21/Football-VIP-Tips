@@ -21,4 +21,8 @@ export interface AdminPaymentRequest {
   createdAt: Date;
   /** @nullable */
   reviewedAt: Date | null;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  email?: string | null;
 }

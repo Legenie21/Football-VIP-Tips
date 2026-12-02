@@ -75,3 +75,13 @@ palette propre à Maestro Tips VIP : bleu, vert et blanc.
 
 **How to apply:** conserver l'identité Maestro Tips VIP et les parcours membres ;
 ne pas reprendre les chiffres, promesses ou contenus commerciaux du site de référence.
+
+Le propriétaire veut un panneau administrateur (`/admin`) qui gère toutes les
+fonctionnalités du site. Toute nouvelle fonctionnalité ajoutée au site doit
+aussi être gérable depuis ce panneau.
+
+**Why:** demande explicite du propriétaire (décembre 2026).
+
+**How to apply:** pour chaque nouvelle fonctionnalité, prévoir dans la même
+livraison les routes `/api/admin/...` protégées par le rôle `admin` et l'écran
+ou l'onglet correspondant dans l'administration.

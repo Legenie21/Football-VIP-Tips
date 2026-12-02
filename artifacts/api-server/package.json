@@ -10,7 +10,8 @@
     "check:direct-auth-config": "node ./scripts/check-direct-auth-config.mjs",
     "test:direct-auth-config": "node --test ./tests/direct-auth-config.test.mjs",
     "test:accounts": "node ./scripts/test-accounts.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:business": "node ./scripts/test-business.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.88",

@@ -12,4 +12,5 @@ export interface AdminSummary {
   activeMembers: number;
   pendingPayments: number;
   hitRate: number;
+  totalMembers?: number;
 }

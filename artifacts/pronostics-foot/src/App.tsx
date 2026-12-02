@@ -10,7 +10,7 @@ import {
   getGetPredictionsQueryKey, getGetSummaryQueryKey, useCreatePaymentRequest, useCreatePrediction,
   useGetAdminMemberships, useGetAdminPaymentRequests, useGetAdminPredictions, useGetAdminSummary, useGetMembership,
   useGetMyPaymentRequests, useGetPaymentInstructions, useGetPredictions, useGetSummary,
-  useManageAdminMembership, useReviewPaymentRequest, useUpdatePaymentInstructions, useUpdatePrediction,
+  useManageAdminMembership, useReviewPaymentRequest, useDeletePrediction, useUpdatePaymentInstructions, useUpdatePrediction,
 } from '@workspace/api-client-react';
 import type { Prediction, PredictionInput, PredictionUpdate } from '@workspace/api-client-react';
 import {
@@ -21,7 +21,8 @@ import { Route, Switch, Link, Router as WouterRouter, Redirect, useLocation } fr
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuthAdapter, useAppAuth } from '@/lib/auth-provider';
+import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuthAdapter, apiErrorCode, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
+import { AdminMembersTab } from '@/pages/admin-members';
 import { MemberAuthPage } from '@/pages/member-auth';
 import { MemberDashboardPage } from '@/pages/member-dashboard';
 import NotFound from '@/pages/not-found';
@@ -336,7 +337,7 @@ function VipPage() {
   const instructions = useGetPaymentInstructions({ query: { queryKey: getGetPaymentInstructionsQueryKey() } });
   const membership = useGetMembership({ query: { queryKey: getGetMembershipQueryKey(), enabled: Boolean(isSignedIn) } });
   const requests = useGetMyPaymentRequests({ query: { queryKey: getGetMyPaymentRequestsQueryKey(), enabled: Boolean(isSignedIn) } });
-  const createRequest = useCreatePaymentRequest();
+  const createRequest = useCreatePaymentRequest({ request: maestroActionRequest });
   const price = instructions.data?.monthlyPrice ?? membership.data?.monthlyPrice ?? 1000;
   const currency = instructions.data?.currency ?? membership.data?.currency ?? 'XAF';
   async function copyNumber() {
@@ -407,7 +408,7 @@ const blankPick: PickForm = { homeTeam: '', awayTeam: '', league: '', kickoffAt:
 function AdminPage() {
   const { isSignedIn, isLoaded } = useAppAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'predictions' | 'payments' | 'memberships' | 'settings'>('predictions');
+  const [tab, setTab] = useState<'predictions' | 'payments' | 'members' | 'memberships' | 'settings'>('predictions');
   const [form, setForm] = useState<PickForm>(blankPick);
   const [editing, setEditing] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -421,15 +422,16 @@ function AdminPage() {
   const payments = useGetAdminPaymentRequests(paymentParams, { query: { queryKey: getGetAdminPaymentRequestsQueryKey(paymentParams), enabled: Boolean(isSignedIn && summary.data) } });
   const memberships = useGetAdminMemberships({ query: { queryKey: getGetAdminMembershipsQueryKey(), enabled: Boolean(isSignedIn && summary.data) } });
   const instructions = useGetPaymentInstructions({ query: { queryKey: getGetPaymentInstructionsQueryKey(), enabled: Boolean(isSignedIn && summary.data) } });
-  const createPick = useCreatePrediction();
-  const updatePick = useUpdatePrediction();
-  const review = useReviewPaymentRequest();
-  const manageMembership = useManageAdminMembership();
-  const updateInstructions = useUpdatePaymentInstructions();
-  const [settings, setSettings] = useState({ operator: 'MTN' as 'MTN' | 'ORANGE', walletNumber: '', walletName: '', instructions: '' });
+  const createPick = useCreatePrediction({ request: maestroActionRequest });
+  const updatePick = useUpdatePrediction({ request: maestroActionRequest });
+  const deletePick = useDeletePrediction({ request: maestroActionRequest });
+  const review = useReviewPaymentRequest({ request: maestroActionRequest });
+  const manageMembership = useManageAdminMembership({ request: maestroActionRequest });
+  const updateInstructions = useUpdatePaymentInstructions({ request: maestroActionRequest });
+  const [settings, setSettings] = useState({ operator: 'MTN' as 'MTN' | 'ORANGE', walletNumber: '', walletName: '', instructions: '', monthlyPrice: 1000 });
   const [membershipMonths, setMembershipMonths] = useState(1);
   useEffect(() => {
-    if (instructions.data) setSettings({ operator: instructions.data.operator || 'MTN', walletNumber: instructions.data.walletNumber || '', walletName: instructions.data.walletName || '', instructions: instructions.data.instructions || '' });
+    if (instructions.data) setSettings({ operator: instructions.data.operator || 'MTN', walletNumber: instructions.data.walletNumber || '', walletName: instructions.data.walletName || '', instructions: instructions.data.instructions || '', monthlyPrice: instructions.data.monthlyPrice });
   }, [instructions.data]);
   function invalidation() {
     qc.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() });
@@ -450,8 +452,12 @@ function AdminPage() {
     const done = () => { setShowForm(false); setEditing(null); setForm(blankPick); setNotice('Pronostic enregistré.'); invalidation(); };
     if (editing !== null) {
       const patch: PredictionUpdate = data;
-      updatePick.mutate({ id: editing, data: patch }, { onSuccess: done, onError: () => setError('Enregistrement impossible. Vérifiez les champs puis réessayez.') });
-    } else createPick.mutate({ data }, { onSuccess: done, onError: () => setError('Publication impossible. Vérifiez les champs puis réessayez.') });
+      updatePick.mutate({ id: editing, data: patch }, { onSuccess: done, onError: (e) => setError(apiErrorCode(e) ?? 'Enregistrement impossible. Vérifiez les champs puis réessayez.') });
+    } else createPick.mutate({ data }, { onSuccess: done, onError: (e) => setError(apiErrorCode(e) ?? 'Publication impossible. Vérifiez les champs puis réessayez.') });
+  }
+  function removePick(pick: Prediction) {
+    if (!window.confirm(`Supprimer définitivement le pronostic ${pick.homeTeam} – ${pick.awayTeam} ?`)) return;
+    deletePick.mutate({ id: pick.id }, { onSuccess: () => { setNotice('Pronostic supprimé.'); invalidation(); }, onError: (e) => setError(apiErrorCode(e) ?? 'La suppression a échoué.') });
   }
   function settle(id: number, status: 'won' | 'lost' | 'void') {
     updatePick.mutate({ id, data: { status } }, { onSuccess: () => { setNotice(`Résultat publié : ${resultLabel(status).toLowerCase()}.`); invalidation(); }, onError: () => setError('Le résultat n’a pas pu être publié.') });
@@ -459,7 +465,7 @@ function AdminPage() {
   function decidePayment(id: number, status: 'approved' | 'rejected') {
     review.mutate({ id, data: { status, adminNote: adminNote[id]?.trim() || null } }, {
       onSuccess: () => { setNotice(status === 'approved' ? 'Paiement approuvé et accès mis à jour.' : 'Demande refusée.'); qc.invalidateQueries({ queryKey: getGetAdminPaymentRequestsQueryKey(paymentParams) }); qc.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }); },
-      onError: () => setError('La demande n’a pas pu être traitée.'),
+      onError: (e) => setError(apiErrorCode(e) ?? 'La demande n’a pas pu être traitée.'),
     });
   }
   function changeMembership(userId: string, action: 'extend' | 'suspend' | 'resume') {
@@ -473,14 +479,14 @@ function AdminPage() {
           qc.invalidateQueries({ queryKey: getGetPredictionsQueryKey({}) });
           qc.invalidateQueries({ queryKey: getGetMembershipQueryKey() });
         },
-        onError: () => setError('La modification de l’abonnement a échoué.'),
+        onError: (e) => setError(apiErrorCode(e) ?? 'La modification de l’abonnement a échoué.'),
       },
     );
   }
   function saveInstructions(e: FormEvent) {
     e.preventDefault(); updateInstructions.mutate({ data: settings }, {
-      onSuccess: () => { setNotice('Coordonnées de paiement mises à jour.'); qc.invalidateQueries({ queryKey: getGetPaymentInstructionsQueryKey() }); },
-      onError: () => setError('La configuration n’a pas pu être enregistrée.'),
+      onSuccess: () => { setNotice('Coordonnées de paiement mises à jour.'); qc.invalidateQueries({ queryKey: getGetPaymentInstructionsQueryKey() }); qc.invalidateQueries({ queryKey: getGetMembershipQueryKey() }); },
+      onError: (e) => setError(apiErrorCode(e) ?? 'La configuration n’a pas pu être enregistrée.'),
     });
   }
   if (!isLoaded) return <PageFrame><main className="page-shell py-16"><div className="skeleton mx-auto h-52 max-w-3xl" /></main></PageFrame>;
@@ -492,14 +498,14 @@ function AdminPage() {
     <main className="page-shell py-8 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">Espace privé · Administration</p><h1 className="display-font mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Tableau de bord</h1><p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">Publiez proprement. Réglez chaque résultat.</p></div><span className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--primary)/.1)] px-3 py-2 text-xs font-bold text-[hsl(var(--primary))]"><ShieldCheck size={15} /> Accès vérifié par le serveur</span></div>
       {error && <div className="mt-5 flex items-center justify-between rounded-xl bg-[hsl(var(--destructive)/.08)] p-3 text-sm text-[hsl(var(--destructive))]" role="alert">{error}<button aria-label="Fermer" onClick={() => setError('')}><X size={16} /></button></div>}
-      <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {[['Pronostics publiés', summary.data.totalPredictions, Trophy], ['Aujourd’hui', summary.data.todayPredictions, CalendarDays], ['Membres actifs', summary.data.activeMembers, Award], ['Paiements en attente', summary.data.pendingPayments, Clock3], ['Réussite suivie', `${summary.data.hitRate}%`, Activity]].map(([title, value, Icon]) => {
+      <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[['Pronostics publiés', summary.data.totalPredictions, Trophy], ['Aujourd’hui', summary.data.todayPredictions, CalendarDays], ['Comptes inscrits', summary.data.totalMembers ?? '—', ShieldCheck], ['VIP actifs', summary.data.activeMembers, Award], ['Paiements en attente', summary.data.pendingPayments, Clock3], ['Réussite suivie', `${summary.data.hitRate}%`, Activity]].map(([title, value, Icon]) => {
           const MetricIcon = Icon as typeof Trophy;
           return <div className="surface p-4" key={String(title)}><MetricIcon size={17} className="text-[hsl(var(--primary))]" /><p className="display-font mt-3 text-2xl font-bold">{value as ReactNode}</p><p className="mt-1 text-[10px] font-semibold text-[hsl(var(--muted-foreground))]">{title as string}</p></div>;
         })}
       </div>
       <div className="mt-8 flex gap-2 overflow-x-auto border-b border-[hsl(var(--border))] pb-2">
-        {([['predictions', 'Pronostics'], ['payments', 'Paiements'], ['memberships', 'Abonnements VIP'], ['settings', 'Paiement mobile']] as const).map(([key, label]) => <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${tab === key ? 'bg-[hsl(var(--primary))] text-white' : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))]'}`} data-testid={`tab-${key}`}>{label}</button>)}
+        {([['predictions', 'Pronostics'], ['payments', 'Paiements'], ['members', 'Membres'], ['memberships', 'Abonnements VIP'], ['settings', 'Paiement mobile']] as const).map(([key, label]) => <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${tab === key ? 'bg-[hsl(var(--primary))] text-white' : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))]'}`} data-testid={`tab-${key}`}>{label}</button>)}
       </div>
       {tab === 'predictions' && <section className="mt-6">
         <div className="mb-4 flex items-center justify-between gap-3"><div><p className="eyebrow">Édition du contenu</p><h2 className="display-font text-xl font-bold">Pronostics</h2></div><button className="btn-primary" onClick={() => { setEditing(null); setForm(blankPick); setShowForm(!showForm); }} data-testid="button-new-prediction">{showForm ? <X size={16} /> : <Sparkles size={16} />}{showForm ? 'Fermer' : 'Nouveau pronostic'}</button></div>
@@ -519,18 +525,19 @@ function AdminPage() {
         {predictions.isLoading ? <div className="space-y-3"><PredictionSkeleton /><PredictionSkeleton /></div>
           : predictions.isError ? <ErrorLine message="Les pronostics administratifs ne sont pas accessibles." retry={() => predictions.refetch()} />
             : !predictions.data?.length ? <div className="surface p-8 text-center text-sm text-[hsl(var(--muted-foreground))]">Aucun pronostic créé. Utilisez le formulaire pour publier le premier.</div>
-              : <div className="space-y-3">{predictions.data.map((pick) => <div className="surface flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center" key={pick.id} data-testid={`admin-pick-${pick.id}`}><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--primary))]">{pick.tier === 'vip' ? 'VIP' : 'Gratuit'}</span><span className="text-xs text-[hsl(var(--muted-foreground))]">{pick.league}</span><span className="rounded-full bg-[hsl(var(--muted))] px-2 py-1 text-[10px] font-bold">{resultLabel(pick.status)}</span></div><p className="mt-2 truncate font-bold">{pick.homeTeam} <span className="font-normal text-[hsl(var(--muted-foreground))">contre</span> {pick.awayTeam}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{formatKickoff(pick.kickoffAt)} · {pick.market} : {pick.selection} · cote {pick.odds ?? '—'}</p></div><div className="flex flex-wrap gap-2"><button className="btn-quiet text-xs" onClick={() => startEdit(pick)} data-testid={`button-edit-pick-${pick.id}`}>Modifier</button>{pick.status === 'upcoming' && <><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'won')} data-testid={`button-won-${pick.id}`}><Check size={14} /> Gagné</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'lost')} data-testid={`button-lost-${pick.id}`}>Perdu</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'void')} data-testid={`button-void-${pick.id}`}>Annulé</button></>}</div></div>)}</div>}
+              : <div className="space-y-3">{predictions.data.map((pick) => <div className="surface flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center" key={pick.id} data-testid={`admin-pick-${pick.id}`}><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--primary))]">{pick.tier === 'vip' ? 'VIP' : 'Gratuit'}</span><span className="text-xs text-[hsl(var(--muted-foreground))]">{pick.league}</span><span className="rounded-full bg-[hsl(var(--muted))] px-2 py-1 text-[10px] font-bold">{resultLabel(pick.status)}</span></div><p className="mt-2 truncate font-bold">{pick.homeTeam} <span className="font-normal text-[hsl(var(--muted-foreground))">contre</span> {pick.awayTeam}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{formatKickoff(pick.kickoffAt)} · {pick.market} : {pick.selection} · cote {pick.odds ?? '—'}</p></div><div className="flex flex-wrap gap-2"><button className="btn-quiet text-xs" onClick={() => startEdit(pick)} data-testid={`button-edit-pick-${pick.id}`}>Modifier</button><button className="btn-quiet text-xs text-[hsl(var(--destructive))]" disabled={deletePick.isPending} onClick={() => removePick(pick)} data-testid={`button-delete-pick-${pick.id}`}>Supprimer</button>{pick.status === 'upcoming' && <><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'won')} data-testid={`button-won-${pick.id}`}><Check size={14} /> Gagné</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'lost')} data-testid={`button-lost-${pick.id}`}>Perdu</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'void')} data-testid={`button-void-${pick.id}`}>Annulé</button></>}</div></div>)}</div>}
       </section>}
       {tab === 'payments' && <section className="mt-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="eyebrow">Contrôle manuel</p><h2 className="display-font text-xl font-bold">Demandes de paiement</h2></div><select className="input-field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as 'pending' | 'all')} aria-label="Filtrer les demandes" data-testid="select-payment-filter"><option value="pending">En attente</option><option value="all">Toutes les demandes</option></select></div>
         {payments.isLoading ? <div className="surface p-8"><div className="skeleton h-10 w-full" /></div>
           : payments.isError ? <ErrorLine message="Les demandes ne sont pas accessibles." retry={() => payments.refetch()} />
             : !payments.data?.length ? <div className="surface p-8 text-center"><CheckCircle2 size={24} className="mx-auto text-[hsl(var(--primary))]" /><p className="mt-3 font-semibold">Aucune demande à traiter</p><p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Les transferts en attente de vérification apparaîtront ici.</p></div>
-              : <div className="space-y-3">{payments.data.map((request) => <div className="surface p-5" key={request.id} data-testid={`admin-payment-${request.id}`}><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[hsl(var(--secondary))] px-3 py-1 text-[10px] font-bold">{request.operator === 'MTN' ? 'MTN MoMo' : 'Orange Money'}</span><span className="text-xs text-[hsl(var(--muted-foreground))]">{request.status === 'pending' ? 'À vérifier' : request.status === 'approved' ? 'Approuvée' : 'Refusée'}</span></div><p className="mt-3 text-sm font-bold">Référence : {request.transactionReference}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">Compte {request.userId} · {request.amount.toLocaleString('fr-FR')} {request.currency} · {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.createdAt))}</p>{request.reviewedAt && <p className="mt-1 text-[10px] text-[hsl(var(--muted-foreground))]">Vérifié le {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.reviewedAt))}</p>}</div></div>
+              : <div className="space-y-3">{payments.data.map((request) => <div className="surface p-5" key={request.id} data-testid={`admin-payment-${request.id}`}><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[hsl(var(--secondary))] px-3 py-1 text-[10px] font-bold">{request.operator === 'MTN' ? 'MTN MoMo' : 'Orange Money'}</span><span className="text-xs text-[hsl(var(--muted-foreground))]">{request.status === 'pending' ? 'À vérifier' : request.status === 'approved' ? 'Approuvée' : 'Refusée'}</span></div><p className="mt-3 text-sm font-bold">Référence : {request.transactionReference}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{request.username ? `${request.username} (${request.email})` : `Compte ${request.userId}`} · {request.amount.toLocaleString('fr-FR')} {request.currency} · {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.createdAt))}</p>{request.reviewedAt && <p className="mt-1 text-[10px] text-[hsl(var(--muted-foreground))]">Vérifié le {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.reviewedAt))}</p>}</div></div>
                 {request.status === 'pending' ? <div className="mt-4 flex flex-col gap-3 border-t border-[hsl(var(--border))] pt-4 sm:flex-row"><input className="input-field flex-1" maxLength={500} placeholder="Note facultative pour le membre" value={adminNote[request.id] || ''} onChange={(e) => setAdminNote({ ...adminNote, [request.id]: e.target.value })} aria-label="Note administrateur" data-testid={`input-payment-note-${request.id}`} /><button className="btn-primary" disabled={review.isPending} onClick={() => decidePayment(request.id, 'approved')} data-testid={`button-approve-${request.id}`}><Check size={15} /> Approuver</button><button className="btn-quiet" disabled={review.isPending} onClick={() => decidePayment(request.id, 'rejected')} data-testid={`button-reject-${request.id}`}>Refuser</button></div>
                   : request.adminNote && <p className="mt-3 text-xs text-[hsl(var(--muted-foreground))]">Note : {request.adminNote}</p>}
               </div>)}</div>}
       </section>}
+      {tab === 'members' && <AdminMembersTab onNotice={setNotice} onError={setError} />}
       {tab === 'memberships' && <section className="mt-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div><p className="eyebrow">Contrôle d’accès</p><h2 className="display-font text-xl font-bold">Abonnements VIP</h2></div>
@@ -547,7 +554,7 @@ function AdminPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${membership.status === 'active' ? 'bg-[hsl(var(--primary)/.12)] text-[hsl(var(--primary))]' : membership.status === 'suspended' ? 'bg-[hsl(var(--destructive)/.1)] text-[hsl(var(--destructive))]' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'}`}>{membershipStatusLabel(membership.status)}</span>
-                    <span className="text-xs text-[hsl(var(--muted-foreground))]">Compte : {membership.userId}</span>
+                    <span className="text-xs text-[hsl(var(--muted-foreground))]">{membership.username ? `${membership.username} · ${membership.email}` : `Compte : ${membership.userId}`}</span>
                   </div>
                   <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">{membership.startsAt ? `Début : ${formatDate(membership.startsAt)}` : 'Début non défini'} · {membership.expiresAt ? `Expiration : ${formatDate(membership.expiresAt)}` : 'Expiration non définie'}</p>
                   {membership.status === 'suspended' && <p className="mt-1 text-xs font-semibold text-[hsl(var(--destructive))]">La prolongation ne réactive pas l’accès tant que la suspension n’est pas levée.</p>}
@@ -561,8 +568,9 @@ function AdminPage() {
               </article>)}</div>}
       </section>}
       {tab === 'settings' && <section className="mt-6 grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
-        <div><p className="eyebrow">Instructions visibles aux membres</p><h2 className="display-font mt-1 text-2xl font-bold">Coordonnées Mobile Money</h2><p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Ces informations servent uniquement aux paiements manuels. Aucun transfert ou prélèvement n’est initié par Maestro Tips VIP.</p><div className="mt-5 rounded-xl bg-[hsl(var(--accent)/.2)] p-4 text-xs leading-5"><strong>Prix mensuel : {instructions.data?.monthlyPrice?.toLocaleString('fr-FR') ?? '1 000'} {instructions.data?.currency ?? 'XAF'}</strong><p className="mt-1">Le prix est fixé par la configuration de l’offre et n’est pas modifiable depuis cet écran.</p></div></div>
+        <div><p className="eyebrow">Instructions visibles aux membres</p><h2 className="display-font mt-1 text-2xl font-bold">Coordonnées Mobile Money</h2><p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Ces informations servent uniquement aux paiements manuels. Aucun transfert ou prélèvement n’est initié par Maestro Tips VIP.</p><div className="mt-5 rounded-xl bg-[hsl(var(--accent)/.2)] p-4 text-xs leading-5"><strong>Prix mensuel : {instructions.data?.monthlyPrice?.toLocaleString('fr-FR') ?? '1 000'} {instructions.data?.currency ?? 'XAF'}</strong><p className="mt-1">Le nouveau prix s’applique aux prochaines demandes de paiement. Les demandes déjà envoyées gardent leur montant.</p></div></div>
         <form className="surface space-y-4 p-5" onSubmit={saveInstructions}>
+          <div><label htmlFor="monthly-price" className="mb-1.5 block text-xs font-bold">Prix mensuel VIP (XAF)</label><input className="input-field" type="number" id="monthly-price" min={100} max={1000000} step={1} required value={settings.monthlyPrice} onChange={(e) => setSettings({ ...settings, monthlyPrice: Number(e.target.value) })} data-testid="input-monthly-price" /></div>
           <div><label htmlFor="operator-config" className="mb-1.5 block text-xs font-bold">Opérateur destinataire</label><select className="input-field" id="operator-config" value={settings.operator} onChange={(e) => setSettings({ ...settings, operator: e.target.value as 'MTN' | 'ORANGE' })} data-testid="select-config-operator"><option value="MTN">MTN Mobile Money</option><option value="ORANGE">Orange Money</option></select></div>
           <div><label htmlFor="wallet-number" className="mb-1.5 block text-xs font-bold">Numéro du portefeuille</label><input className="input-field" id="wallet-number" minLength={5} required value={settings.walletNumber} onChange={(e) => setSettings({ ...settings, walletNumber: e.target.value })} data-testid="input-wallet-number" /></div>
           <div><label htmlFor="wallet-name" className="mb-1.5 block text-xs font-bold">Nom du bénéficiaire</label><input className="input-field" id="wallet-name" required value={settings.walletName} onChange={(e) => setSettings({ ...settings, walletName: e.target.value })} data-testid="input-wallet-name" /></div>

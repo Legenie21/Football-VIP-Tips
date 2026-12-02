@@ -204,7 +204,9 @@ export const GetAdminMembershipsResponseItem = zod.object({
   "expiresAt": zod.coerce.date().nullable(),
   "suspendedAt": zod.coerce.date().nullable(),
   "updatedAt": zod.coerce.date(),
-  "status": zod.enum(['active', 'expired', 'suspended'])
+  "status": zod.enum(['active', 'expired', 'suspended']),
+  "username": zod.string().nullish(),
+  "email": zod.string().nullish()
 })
 export const GetAdminMembershipsResponse = zod.array(GetAdminMembershipsResponseItem)
 
@@ -234,7 +236,9 @@ export const ManageAdminMembershipResponse = zod.object({
   "expiresAt": zod.coerce.date().nullable(),
   "suspendedAt": zod.coerce.date().nullable(),
   "updatedAt": zod.coerce.date(),
-  "status": zod.enum(['active', 'expired', 'suspended'])
+  "status": zod.enum(['active', 'expired', 'suspended']),
+  "username": zod.string().nullish(),
+  "email": zod.string().nullish()
 })
 
 
@@ -289,7 +293,8 @@ export const GetAdminSummaryResponse = zod.object({
   "todayPredictions": zod.number().int(),
   "activeMembers": zod.number().int(),
   "pendingPayments": zod.number().int(),
-  "hitRate": zod.number()
+  "hitRate": zod.number(),
+  "totalMembers": zod.number().int().optional()
 })
 
 
@@ -409,6 +414,16 @@ export const UpdatePredictionResponse = zod.object({
 
 
 /**
+ * @summary Delete a prediction
+ */
+export const DeletePredictionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeletePredictionResponse = zod.void()
+
+
+/**
  * @summary List Mobile Money payment requests for review
  */
 export const GetAdminPaymentRequestsQueryParams = zod.object({
@@ -425,7 +440,9 @@ export const GetAdminPaymentRequestsResponseItem = zod.object({
   "status": zod.enum(['pending', 'approved', 'rejected']),
   "adminNote": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
-  "reviewedAt": zod.coerce.date().nullable()
+  "reviewedAt": zod.coerce.date().nullable(),
+  "username": zod.string().nullish(),
+  "email": zod.string().nullish()
 })
 export const GetAdminPaymentRequestsResponse = zod.array(GetAdminPaymentRequestsResponseItem)
 
@@ -456,7 +473,9 @@ export const ReviewPaymentRequestResponse = zod.object({
   "status": zod.enum(['pending', 'approved', 'rejected']),
   "adminNote": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
-  "reviewedAt": zod.coerce.date().nullable()
+  "reviewedAt": zod.coerce.date().nullable(),
+  "username": zod.string().nullish(),
+  "email": zod.string().nullish()
 })
 
 
@@ -466,6 +485,10 @@ export const ReviewPaymentRequestResponse = zod.object({
 export const updatePaymentInstructionsBodyWalletNumberMin = 5;
 
 
+export const updatePaymentInstructionsBodyInstructionsMax = 2000;
+
+export const updatePaymentInstructionsBodyMonthlyPriceMin = 100;
+export const updatePaymentInstructionsBodyMonthlyPriceMax = 1000000;
 
 
 
@@ -473,7 +496,8 @@ export const UpdatePaymentInstructionsBody = zod.object({
   "operator": zod.enum(['MTN', 'ORANGE']),
   "walletNumber": zod.string().min(updatePaymentInstructionsBodyWalletNumberMin),
   "walletName": zod.string().min(1),
-  "instructions": zod.string().min(1)
+  "instructions": zod.string().min(1).max(updatePaymentInstructionsBodyInstructionsMax),
+  "monthlyPrice": zod.number().int().min(updatePaymentInstructionsBodyMonthlyPriceMin).max(updatePaymentInstructionsBodyMonthlyPriceMax).optional()
 })
 
 export const UpdatePaymentInstructionsResponse = zod.object({
@@ -484,6 +508,46 @@ export const UpdatePaymentInstructionsResponse = zod.object({
   "walletName": zod.string().nullable(),
   "instructions": zod.string().nullable(),
   "configured": zod.boolean()
+})
+
+
+/**
+ * @summary List member accounts with their role and VIP status
+ */
+export const GetAdminUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "username": zod.string(),
+  "role": zod.enum(['member', 'admin']),
+  "createdAt": zod.coerce.date(),
+  "membershipStatus": zod.enum(['active', 'expired', 'suspended', 'inactive']),
+  "membershipExpiresAt": zod.coerce.date().nullable()
+})
+export const GetAdminUsersResponse = zod.array(GetAdminUsersResponseItem)
+
+
+/**
+ * @summary Change a member account role
+ */
+
+
+
+export const UpdateAdminUserParams = zod.object({
+  "userId": zod.coerce.string().min(1)
+})
+
+export const UpdateAdminUserBody = zod.object({
+  "role": zod.enum(['member', 'admin'])
+})
+
+export const UpdateAdminUserResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "username": zod.string(),
+  "role": zod.enum(['member', 'admin']),
+  "createdAt": zod.coerce.date(),
+  "membershipStatus": zod.enum(['active', 'expired', 'suspended', 'inactive']),
+  "membershipExpiresAt": zod.coerce.date().nullable()
 })
 
 

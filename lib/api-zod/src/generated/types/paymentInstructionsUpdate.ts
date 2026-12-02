@@ -13,6 +13,14 @@ export interface PaymentInstructionsUpdate {
   walletNumber: string;
   /** @minLength 1 */
   walletName: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
   instructions: string;
+  /**
+     * @minimum 100
+     * @maximum 1000000
+     */
+  monthlyPrice?: number;
 }

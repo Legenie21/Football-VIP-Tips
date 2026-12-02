@@ -234,6 +234,10 @@ export interface AdminMembership {
   suspendedAt: string | null;
   updatedAt: string;
   status: AdminMembershipStatus;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  email?: string | null;
 }
 
 export type AdminMembershipActionAction = typeof AdminMembershipActionAction[keyof typeof AdminMembershipActionAction];
@@ -293,8 +297,16 @@ export interface PaymentInstructionsUpdate {
   walletNumber: string;
   /** @minLength 1 */
   walletName: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
   instructions: string;
+  /**
+     * @minimum 100
+     * @maximum 1000000
+     */
+  monthlyPrice?: number;
 }
 
 export type PaymentRequestInputOperator = typeof PaymentRequestInputOperator[keyof typeof PaymentRequestInputOperator];
@@ -375,6 +387,10 @@ export interface AdminPaymentRequest {
   createdAt: string;
   /** @nullable */
   reviewedAt: string | null;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  email?: string | null;
 }
 
 export type PaymentReviewInputStatus = typeof PaymentReviewInputStatus[keyof typeof PaymentReviewInputStatus];
@@ -400,6 +416,48 @@ export interface AdminSummary {
   activeMembers: number;
   pendingPayments: number;
   hitRate: number;
+  totalMembers?: number;
+}
+
+export type AdminUserRole = typeof AdminUserRole[keyof typeof AdminUserRole];
+
+
+export const AdminUserRole = {
+  member: 'member',
+  admin: 'admin',
+} as const;
+
+export type AdminUserMembershipStatus = typeof AdminUserMembershipStatus[keyof typeof AdminUserMembershipStatus];
+
+
+export const AdminUserMembershipStatus = {
+  active: 'active',
+  expired: 'expired',
+  suspended: 'suspended',
+  inactive: 'inactive',
+} as const;
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  username: string;
+  role: AdminUserRole;
+  createdAt: string;
+  membershipStatus: AdminUserMembershipStatus;
+  /** @nullable */
+  membershipExpiresAt: string | null;
+}
+
+export type AdminUserUpdateRole = typeof AdminUserUpdateRole[keyof typeof AdminUserUpdateRole];
+
+
+export const AdminUserUpdateRole = {
+  member: 'member',
+  admin: 'admin',
+} as const;
+
+export interface AdminUserUpdate {
+  role: AdminUserUpdateRole;
 }
 
 export type GetPredictionsParams = {
