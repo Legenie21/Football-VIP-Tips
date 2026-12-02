@@ -76,6 +76,15 @@ palette propre à Maestro Tips VIP : bleu, vert et blanc.
 **How to apply:** conserver l'identité Maestro Tips VIP et les parcours membres ;
 ne pas reprendre les chiffres, promesses ou contenus commerciaux du site de référence.
 
+Les couleurs de la landing page doivent être celles du dashboard et de toutes
+les autres pages du site.
+
+**Why:** demande explicite du propriétaire d'unifier les couleurs partout.
+
+**How to apply:** garder la palette de l'accueil comme référence commune pour
+les pages membres, VIP, administration et authentification, y compris les
+nouvelles fonctionnalités.
+
 Le propriétaire veut un panneau administrateur (`/admin`) qui gère toutes les
 fonctionnalités du site. Toute nouvelle fonctionnalité ajoutée au site doit
 aussi être gérable depuis ce panneau.

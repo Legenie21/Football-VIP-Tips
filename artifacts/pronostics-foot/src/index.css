@@ -24,39 +24,41 @@
 
 :root {
   color-scheme: light;
-  --background: 43 39% 96%; --foreground: 161 32% 15%;
-  --border: 37 20% 85%; --input: 37 22% 88%; --ring: 157 48% 34%;
-  --card: 44 35% 99%; --card-foreground: 161 32% 15%; --card-border: 40 23% 87%;
-  --popover: 44 35% 99%; --popover-foreground: 161 32% 15%; --popover-border: 40 23% 87%;
-  --primary: 157 48% 31%; --primary-foreground: 45 45% 97%;
-  --secondary: 41 31% 90%; --secondary-foreground: 161 32% 20%;
-  --muted: 42 25% 91%; --muted-foreground: 157 12% 42%;
-  --accent: 34 82% 58%; --accent-foreground: 161 36% 14%;
+  /* Shared landing palette: every page inherits the same blue, green and white. */
+  --background: 210 45% 97%; --foreground: 222 60% 12%;
+  --border: 214 32% 86%; --input: 214 32% 86%; --ring: 216 88% 42%;
+  --card: 210 50% 99.5%; --card-foreground: 222 60% 12%; --card-border: 214 34% 87%;
+  --popover: 210 50% 99.5%; --popover-foreground: 222 60% 12%; --popover-border: 214 34% 87%;
+  --primary: 216 88% 42%; --primary-foreground: 210 50% 98%;
+  --secondary: 214 60% 93%; --secondary-foreground: 222 60% 12%;
+  --muted: 212 45% 94%; --muted-foreground: 218 20% 40%;
+  --accent: 151 70% 42%; --accent-foreground: 222 62% 10%;
+  --navy: 222 64% 11%; --pitch: 151 70% 42%;
   --destructive: 4 62% 48%; --destructive-foreground: 0 0% 100%;
-  --sidebar: 158 36% 17%; --sidebar-foreground: 43 39% 96%; --sidebar-border: 158 28% 28%;
-  --sidebar-primary: 34 82% 58%; --sidebar-primary-foreground: 161 36% 14%;
-  --sidebar-accent: 157 29% 26%; --sidebar-accent-foreground: 43 39% 96%; --sidebar-ring: 34 82% 58%;
-  --chart-1: 157 48% 31%; --chart-2: 34 82% 58%; --chart-3: 195 42% 42%; --chart-4: 9 60% 55%; --chart-5: 44 45% 61%;
+  --sidebar: 222 64% 11%; --sidebar-foreground: 210 50% 98%; --sidebar-border: 216 40% 25%;
+  --sidebar-primary: 151 70% 42%; --sidebar-primary-foreground: 222 62% 10%;
+  --sidebar-accent: 216 55% 23%; --sidebar-accent-foreground: 210 50% 98%; --sidebar-ring: 151 70% 42%;
+  --chart-1: 216 88% 42%; --chart-2: 151 70% 42%; --chart-3: 222 64% 25%; --chart-4: 200 75% 45%; --chart-5: 170 65% 34%;
   --app-font-sans: 'DM Sans', sans-serif; --app-font-serif: Georgia, serif; --app-font-mono: 'Space Grotesk', monospace;
-  --radius: .85rem; --button-outline: rgba(23,60,47,.14); --badge-outline: rgba(23,60,47,.09);
-  --elevate-1: rgba(23,60,47,.035); --elevate-2: rgba(23,60,47,.075);
+  --radius: .85rem; --button-outline: hsl(222 60% 12% / .14); --badge-outline: hsl(222 60% 12% / .09);
+  --elevate-1: hsl(222 60% 12% / .035); --elevate-2: hsl(222 60% 12% / .075);
   --opaque-button-border-intensity: -6;
-  --shadow-2xs: 0 1px 1px hsl(155 25% 20% / .04); --shadow-xs: 0 2px 4px hsl(155 25% 20% / .05);
-  --shadow-sm: 0 3px 10px hsl(155 25% 20% / .06); --shadow: 0 8px 24px hsl(155 25% 20% / .07);
-  --shadow-md: 0 12px 32px hsl(155 25% 20% / .09); --shadow-lg: 0 20px 50px hsl(155 25% 20% / .12);
-  --shadow-xl: 0 26px 64px hsl(155 25% 20% / .15); --shadow-2xl: 0 32px 90px hsl(155 25% 20% / .2);
+  --shadow-2xs: 0 1px 1px hsl(222 60% 20% / .04); --shadow-xs: 0 2px 4px hsl(222 60% 20% / .05);
+  --shadow-sm: 0 3px 10px hsl(222 60% 20% / .06); --shadow: 0 8px 24px hsl(222 60% 20% / .07);
+  --shadow-md: 0 12px 32px hsl(222 60% 20% / .09); --shadow-lg: 0 20px 50px hsl(222 60% 20% / .12);
+  --shadow-xl: 0 26px 64px hsl(222 60% 20% / .15); --shadow-2xl: 0 32px 90px hsl(222 60% 20% / .2);
   --tracking-normal: 0em; --spacing: .25rem;
 }
 .dark {
   color-scheme: dark;
-  --background: 160 24% 10%; --foreground: 43 35% 92%; --border: 157 15% 25%; --input: 157 16% 23%; --ring: 34 82% 58%;
-  --card: 160 21% 13%; --card-foreground: 43 35% 92%; --card-border: 157 16% 25%;
-  --popover: 160 21% 13%; --popover-foreground: 43 35% 92%; --popover-border: 157 16% 25%;
-  --primary: 153 43% 55%; --primary-foreground: 160 28% 10%; --secondary: 158 18% 21%; --secondary-foreground: 43 35% 92%;
-  --muted: 158 17% 20%; --muted-foreground: 155 12% 67%; --accent: 34 82% 58%; --accent-foreground: 160 28% 10%;
-  --destructive: 4 62% 55%; --destructive-foreground: 0 0% 100%; --sidebar: 160 25% 9%; --sidebar-foreground: 43 35% 92%;
-  --sidebar-border: 157 16% 22%; --sidebar-primary: 34 82% 58%; --sidebar-primary-foreground: 160 28% 10%;
-  --sidebar-accent: 158 19% 17%; --sidebar-accent-foreground: 43 35% 92%; --sidebar-ring: 34 82% 58%;
+  --background: 222 64% 9%; --foreground: 210 50% 98%; --border: 216 35% 26%; --input: 216 35% 26%; --ring: 216 88% 68%;
+  --card: 222 50% 13%; --card-foreground: 210 50% 98%; --card-border: 216 35% 26%;
+  --popover: 222 50% 13%; --popover-foreground: 210 50% 98%; --popover-border: 216 35% 26%;
+  --primary: 216 88% 68%; --primary-foreground: 222 64% 9%; --secondary: 216 40% 21%; --secondary-foreground: 210 50% 98%;
+  --muted: 216 35% 20%; --muted-foreground: 214 25% 72%; --accent: 151 70% 48%; --accent-foreground: 222 62% 10%;
+  --destructive: 4 62% 65%; --destructive-foreground: 222 64% 9%; --sidebar: 222 64% 8%; --sidebar-foreground: 210 50% 98%;
+  --sidebar-border: 216 35% 26%; --sidebar-primary: 151 70% 48%; --sidebar-primary-foreground: 222 62% 10%;
+  --sidebar-accent: 216 40% 21%; --sidebar-accent-foreground: 210 50% 98%; --sidebar-ring: 151 70% 48%;
 }
 @layer base {
   * { @apply border-border; }
@@ -83,18 +85,12 @@
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .arrive { animation: arrive .45s both; }
 .cl-cardBox { box-shadow: var(--shadow-md) !important; }
-.cl-formFieldInput::placeholder { color: #71877c; opacity: 1; }
+.cl-formFieldInput::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
 @media (max-width: 640px) { .page-shell { width: min(100% - 32px, 1180px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 
 /* ===== Landing (scoped) ===== */
 .landing {
-  --background: 210 45% 97%; --foreground: 222 60% 12%;
-  --border: 214 32% 86%; --card: 210 50% 99.5%; --card-border: 214 34% 87%;
-  --primary: 216 88% 42%; --primary-foreground: 210 50% 98%;
-  --secondary: 214 60% 93%; --muted: 212 45% 94%; --muted-foreground: 218 20% 40%;
-  --accent: 151 70% 42%; --accent-foreground: 222 62% 10%;
-  --navy: 222 64% 11%; --pitch: 151 70% 42%;
   font-family: 'Hanken Grotesk', sans-serif; font-size: 1.0625rem;
 }
 .landing .display-font, .landing .anton { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400 !important; text-transform: uppercase; letter-spacing: .01em; }
