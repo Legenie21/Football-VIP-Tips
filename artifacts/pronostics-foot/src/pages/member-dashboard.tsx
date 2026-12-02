@@ -17,7 +17,7 @@ function Problem({ title, text, onRetry }: { title: string; text: string; onRetr
 const fmt = (v: string) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Douala' }).format(d); };
 
 export function MemberDashboardPage({ Frame }: { Frame: ComponentType<{ children: ReactNode }> }) {
-  usePageMeta('Mon tableau de bord · Maestro Tips VIP', 'Votre espace membre Maestro Tips VIP : informations de compte et accès aux pronostics.');
+  usePageMeta('Mon tableau de bord · teamprono', 'Votre espace membre teamprono : informations de compte et accès aux pronostics.');
   const auth = useAppAuth();
   const qc = useQueryClient();
   const dashboard = useGetMemberDashboard({ query: { queryKey: getGetMemberDashboardQueryKey(), enabled: auth.status === 'authenticated', retry: false } });

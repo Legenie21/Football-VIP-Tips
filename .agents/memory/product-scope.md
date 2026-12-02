@@ -12,6 +12,15 @@ Android, iPhone et tablettes.
 **How to apply:** conserver les composants et maquettes utiles ; privilégier une
 application web responsive sans inventer une exigence d'application native.
 
+Le nom public de la plateforme est désormais « teamprono », en remplacement
+de « Maestro Tips VIP ». Le slogan « Le football, sans détour » doit être retiré
+partout sur le site.
+
+**Why:** changement de nom explicitement demandé par le propriétaire.
+
+**How to apply:** utiliser teamprono dans les contenus visibles et les titres
+des pages ; ne pas renommer les identifiants techniques ni les données existantes.
+
 La priorité actuelle demandée est de mettre d'abord le site en ligne sur
 Plesk, puis de finaliser la base de données. Mailtrap viendra plus tard.
 Cette priorité remplace l'ordre initial qui plaçait la mise en service après

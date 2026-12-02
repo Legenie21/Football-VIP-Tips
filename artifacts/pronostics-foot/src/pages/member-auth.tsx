@@ -59,8 +59,8 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode }) {
   const signup = mode === 'signup';
   usePageMeta(
-    signup ? 'Inscription · Maestro Tips VIP' : 'Connexion · Maestro Tips VIP',
-    signup ? 'Créez votre compte Maestro Tips VIP avec un e-mail, un nom d’utilisateur et un mot de passe.' : 'Connectez-vous à votre espace membre Maestro Tips VIP avec votre e-mail et votre mot de passe.',
+    signup ? 'Inscription · teamprono' : 'Connexion · teamprono',
+    signup ? 'Créez votre compte teamprono avec un e-mail, un nom d’utilisateur et un mot de passe.' : 'Connectez-vous à votre espace membre teamprono avec votre e-mail et votre mot de passe.',
   );
   const auth = useAppAuth();
   const search = useSearch();
@@ -110,7 +110,7 @@ export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode
   return <div className="min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
     {notice}
     <div className="page-shell flex min-h-[calc(100dvh-44px)] flex-col justify-center py-10">
-      <div className="mb-6 text-center"><Link href="/" className="inline-flex items-center gap-3" data-testid="link-auth-home"><span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} /></span><span className="display-font text-left text-sm font-bold">Maestro Tips VIP<span className="block font-sans text-[10px] font-medium text-[hsl(var(--muted-foreground))]">Le football, sans détour</span></span></Link></div>
+      <div className="mb-6 text-center"><Link href="/" className="inline-flex items-center gap-3" data-testid="link-auth-home"><span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} /></span><span className="display-font text-left text-sm font-bold">teamprono</span></Link></div>
       <section className="surface arrive mx-auto w-full max-w-[440px] p-6 sm:p-8" aria-labelledby="auth-title">
         <p className="eyebrow">{signup ? 'Nouveau membre' : 'Espace membre'}</p>
         <h1 id="auth-title" className="display-font mt-2 text-2xl font-bold tracking-tight">{signup ? 'Créer votre compte' : 'Ravi de vous revoir'}</h1>

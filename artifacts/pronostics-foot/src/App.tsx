@@ -82,7 +82,7 @@ function SiteHeader() {
     <div className="page-shell flex h-[74px] items-center justify-between">
       <Link href="/" className="flex items-center gap-3" data-testid="link-home">
         <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} strokeWidth={2.4} /></span>
-        <span><strong className="display-font block text-[15px] leading-tight">Maestro Tips VIP</strong><span className="text-[10px] font-semibold uppercase tracking-[.17em] text-[hsl(var(--muted-foreground))]">Le football, sans détour</span></span>
+        <strong className="display-font block text-[15px] leading-tight">teamprono</strong>
       </Link>
       <nav className={`${open ? 'absolute left-0 right-0 top-[73px] flex flex-col border-b bg-[hsl(var(--background))] p-5 shadow-md' : 'hidden'} gap-6 text-sm font-semibold lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
         <Link href="/#pronostics" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-pronostics">Pronostics</Link>
@@ -126,7 +126,7 @@ function PageFrame({ children, notice, clearNotice, landing }: { children: React
     <PreparationNotice /><SiteHeader />{children}
     <footer className="mt-20 border-t-4 border-t-[hsl(var(--primary))] border-[hsl(var(--border))] py-8">
       <div className="page-shell flex flex-col justify-between gap-4 text-xs text-[hsl(var(--muted-foreground))] sm:flex-row sm:items-center">
-        <span>© {new Date().getFullYear()} Maestro Tips VIP · Yaoundé, Cameroun</span>
+        <span>© {new Date().getFullYear()} teamprono · Yaoundé, Cameroun</span>
         <span className="flex items-center gap-2"><ShieldCheck size={14} /> Pronostics informatifs, jamais une certitude.</span>
       </div>
     </footer>{notice && clearNotice && <Notice message={notice} onClose={clearNotice} />}
@@ -558,7 +558,7 @@ function AdminPage() {
               </article>)}</div>}
       </section>}
       {tab === 'settings' && <section className="mt-6 grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
-        <div><p className="eyebrow">Instructions visibles aux membres</p><h2 className="display-font mt-1 text-2xl font-bold">Coordonnées Mobile Money</h2><p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Ces informations servent uniquement aux paiements manuels. Aucun transfert ou prélèvement n’est initié par Maestro Tips VIP.</p><div className="mt-5 rounded-xl bg-[hsl(var(--accent)/.2)] p-4 text-xs leading-5"><strong>Prix mensuel : {instructions.data?.monthlyPrice?.toLocaleString('fr-FR') ?? '1 000'} {instructions.data?.currency ?? 'XAF'}</strong><p className="mt-1">Le nouveau prix s’applique aux prochaines demandes de paiement. Les demandes déjà envoyées gardent leur montant.</p></div></div>
+        <div><p className="eyebrow">Instructions visibles aux membres</p><h2 className="display-font mt-1 text-2xl font-bold">Coordonnées Mobile Money</h2><p className="mt-3 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Ces informations servent uniquement aux paiements manuels. Aucun transfert ou prélèvement n’est initié par teamprono.</p><div className="mt-5 rounded-xl bg-[hsl(var(--accent)/.2)] p-4 text-xs leading-5"><strong>Prix mensuel : {instructions.data?.monthlyPrice?.toLocaleString('fr-FR') ?? '1 000'} {instructions.data?.currency ?? 'XAF'}</strong><p className="mt-1">Le nouveau prix s’applique aux prochaines demandes de paiement. Les demandes déjà envoyées gardent leur montant.</p></div></div>
         <form className="surface space-y-4 p-5" onSubmit={saveInstructions}>
           <div><label htmlFor="monthly-price" className="mb-1.5 block text-xs font-bold">Prix mensuel VIP (XAF)</label><input className="input-field" type="number" id="monthly-price" min={100} max={1000000} step={1} required value={settings.monthlyPrice} onChange={(e) => setSettings({ ...settings, monthlyPrice: Number(e.target.value) })} data-testid="input-monthly-price" /></div>
           <div><label htmlFor="operator-config" className="mb-1.5 block text-xs font-bold">Opérateur destinataire</label><select className="input-field" id="operator-config" value={settings.operator} onChange={(e) => setSettings({ ...settings, operator: e.target.value as 'MTN' | 'ORANGE' })} data-testid="select-config-operator"><option value="MTN">MTN Mobile Money</option><option value="ORANGE">Orange Money</option></select></div>
@@ -595,7 +595,7 @@ function ClerkApp() {
       start: {
         ...frFR.signIn?.start,
         title: 'Ravi de vous revoir',
-        subtitle: 'Connectez-vous à votre espace Maestro Tips VIP',
+        subtitle: 'Connectez-vous à votre espace teamprono',
       },
     },
     signUp: {
@@ -603,7 +603,7 @@ function ClerkApp() {
       start: {
         ...frFR.signUp?.start,
         title: 'Rejoignez la communauté',
-        subtitle: 'Créez votre compte Maestro Tips VIP',
+        subtitle: 'Créez votre compte teamprono',
       },
     },
   };
