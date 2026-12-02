@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
@@ -85,3 +86,37 @@
 .cl-formFieldInput::placeholder { color: #71877c; opacity: 1; }
 @media (max-width: 640px) { .page-shell { width: min(100% - 32px, 1180px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* ===== Landing (scoped) ===== */
+.landing {
+  --background: 210 45% 97%; --foreground: 222 60% 12%;
+  --border: 214 32% 86%; --card: 210 50% 99.5%; --card-border: 214 34% 87%;
+  --primary: 216 88% 42%; --primary-foreground: 210 50% 98%;
+  --secondary: 214 60% 93%; --muted: 212 45% 94%; --muted-foreground: 218 20% 40%;
+  --accent: 151 70% 42%; --accent-foreground: 222 62% 10%;
+  --navy: 222 64% 11%; --pitch: 151 70% 42%;
+  font-family: 'Hanken Grotesk', sans-serif; font-size: 1.0625rem;
+}
+.landing .display-font, .landing .anton { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400 !important; text-transform: uppercase; letter-spacing: .01em; }
+.landing .eyebrow { color: hsl(var(--primary)); font-weight: 800; letter-spacing: .2em; }
+.landing .surface { border-radius: 6px; box-shadow: 0 1px 0 hsl(var(--card-border)), 0 14px 30px -22px hsl(222 60% 20% / .35); }
+.landing .team-mark { border-radius: 4px; background: hsl(var(--navy)); color: hsl(var(--pitch)); font-family: 'Anton', sans-serif; font-weight: 400; }
+.landing .btn-primary { border-radius: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; }
+.landing .btn-quiet { border-radius: 4px; }
+.landing a:focus-visible, .landing button:focus-visible { outline: 3px solid hsl(var(--accent)); outline-offset: 3px; }
+.lp-hero { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, hsl(216 70% 22%) 0%, hsl(var(--navy)) 62%); color: hsl(210 50% 98%); }
+.lp-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, hsl(0 0% 100% / .025) 0 80px, transparent 80px 160px); }
+.lp-pitch { position: absolute; inset: 0; z-index: -1; opacity: .16; pointer-events: none; }
+.lp-h1 { font-family: 'Anton', sans-serif; text-transform: uppercase; font-size: clamp(3.1rem, 10vw, 5.4rem); line-height: .95; letter-spacing: .005em; }
+.lp-h2 { font-family: 'Anton', sans-serif; text-transform: uppercase; font-size: clamp(2.2rem, 5.5vw, 2.9rem); line-height: 1; }
+.lp-outline { color: transparent; -webkit-text-stroke: 1.5px hsl(var(--pitch)); }
+.lp-rise { opacity: 0; animation: lpRise .8s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes lpRise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.lp-marquee { display: flex; width: max-content; animation: lpMarquee 38s linear infinite; }
+@keyframes lpMarquee { to { transform: translateX(-50%); } }
+.lp-ball { animation: lpSpin 18s linear infinite; transform-origin: center; }
+@keyframes lpSpin { to { transform: rotate(360deg); } }
+.lp-stat { border-top: 2px solid hsl(var(--pitch)); }
+.lp-step { counter-increment: step; }
+.lp-step-n::before { content: '0' counter(step); }
+@media (prefers-reduced-motion: reduce) { .lp-rise { opacity: 1; animation: none; } .lp-marquee, .lp-ball { animation: none; } }

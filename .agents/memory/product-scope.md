@@ -67,3 +67,11 @@ Le propriétaire refuse la configuration de déploiement
 **How to apply:** ne plus demander d'activer cette commande dans Plesk ;
 respecter le parcours réitéré « push sur GitHub, pull dans Plesk, Deploy Now,
 Restart », sans build sur Plesk.
+
+La landing page doit suivre la typographie du site vision-score.fr, avec une
+palette propre à Maestro Tips VIP : bleu, vert et blanc.
+
+**Why:** demande explicite du propriétaire pour la refonte de l'accueil.
+
+**How to apply:** conserver l'identité Maestro Tips VIP et les parcours membres ;
+ne pas reprendre les chiffres, promesses ou contenus commerciaux du site de référence.

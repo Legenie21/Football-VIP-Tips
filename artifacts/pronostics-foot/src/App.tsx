@@ -76,6 +76,7 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
 function SiteHeader() {
   const { isSignedIn, user, signOut, isSigningOut } = useAppAuth();
   const [open, setOpen] = useState(false);
+  const [location, setLocation] = useLocation();
   return <header className="relative z-20 border-b border-[hsl(var(--border))] bg-[hsl(var(--background)/.94)]">
     <div className="page-shell flex h-[74px] items-center justify-between">
       <Link href="/" className="flex items-center gap-3" data-testid="link-home">
@@ -83,8 +84,8 @@ function SiteHeader() {
         <span><strong className="display-font block text-[15px] leading-tight">Maestro Tips VIP</strong><span className="text-[10px] font-semibold uppercase tracking-[.17em] text-[hsl(var(--muted-foreground))]">Le football, sans détour</span></span>
       </Link>
       <nav className={`${open ? 'absolute left-0 right-0 top-[73px] flex flex-col border-b bg-[hsl(var(--background))] p-5 shadow-md' : 'hidden'} gap-6 text-sm font-semibold lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
-        <Link href="/" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-pronostics">Pronostics</Link>
-        <a href="#resultats" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]">Résultats</a>
+        <Link href="/#pronostics" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-pronostics">Pronostics</Link>
+        <a href={`${basePath}/#resultats`} onClick={(e) => { e.preventDefault(); setOpen(false); if (location === '/') { document.getElementById('resultats')?.scrollIntoView({ behavior: 'smooth' }); window.history.replaceState(null, '', `${basePath}/#resultats`); } else { setLocation('/#resultats'); } }} data-testid="link-resultats" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]">Résultats</a>
         <Link href="/vip" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-vip-nav">Espace VIP</Link>
         {isSignedIn && <Link href="/dashboard" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-dashboard">Mon tableau de bord</Link>}
         {isSignedIn && user?.role === 'admin' && <Link href="/admin" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-admin">Administration</Link>}
@@ -119,10 +120,10 @@ function PreparationNotice() {
   </div>;
 }
 
-function PageFrame({ children, notice, clearNotice }: { children: ReactNode; notice?: string; clearNotice?: () => void }) {
-  return <div className="min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
+function PageFrame({ children, notice, clearNotice, landing }: { children: ReactNode; notice?: string; clearNotice?: () => void; landing?: boolean }) {
+  return <div className={`${landing ? 'landing ' : ''}min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]`}>
     <PreparationNotice /><SiteHeader />{children}
-    <footer className="mt-20 border-t border-[hsl(var(--border))] py-8">
+    <footer className="mt-20 border-t-4 border-t-[hsl(var(--primary))] border-[hsl(var(--border))] py-8">
       <div className="page-shell flex flex-col justify-between gap-4 text-xs text-[hsl(var(--muted-foreground))] sm:flex-row sm:items-center">
         <span>© {new Date().getFullYear()} Maestro Tips VIP · Yaoundé, Cameroun</span>
         <span className="flex items-center gap-2"><ShieldCheck size={14} /> Pronostics informatifs, jamais une certitude.</span>
@@ -182,6 +183,13 @@ function PredictionCard({ item }: { item: Prediction }) {
   </article>;
 }
 
+function PitchLines() {
+  return <svg className="lp-pitch" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="white" strokeWidth="2">
+    <rect x="40" y="40" width="1120" height="620" /><line x1="600" y1="40" x2="600" y2="660" /><circle cx="600" cy="350" r="110" /><circle cx="600" cy="350" r="5" fill="white" />
+    <rect x="40" y="200" width="160" height="300" /><rect x="40" y="275" width="60" height="150" /><rect x="1000" y="200" width="160" height="300" /><rect x="1100" y="275" width="60" height="150" />
+  </svg>;
+}
+
 function Home() {
   const qc = useQueryClient();
   const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey() } });
@@ -200,6 +208,12 @@ function Home() {
     }, Math.max(0, Math.min(remaining, 2_147_000_000)));
     return () => window.clearTimeout(timer);
   }, [membership.data?.active, membership.data?.expiresAt, membership.refetch, qc]);
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    return () => window.clearTimeout(t);
+  }, []);
   const hasVipAccess = Boolean(
     membership.data?.active &&
       membership.data.expiresAt &&
@@ -210,59 +224,98 @@ function Home() {
   const free = picks.filter((pick) => pick.tier === 'free');
   const vipCount = picks.filter((pick) => pick.tier === 'vip').length;
   const recent = summary.data?.latestResults ?? [];
-  return <PageFrame>
-    <main className="page-shell">
-      <section className="relative mt-7 overflow-hidden rounded-[28px] bg-[hsl(var(--sidebar))] px-6 py-8 text-[hsl(var(--sidebar-foreground))] sm:mt-10 sm:px-10 sm:py-11">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10 sm:right-[11%]"><div className="absolute inset-8 rounded-full border border-white/10"><div className="absolute inset-8 rounded-full border border-white/10" /></div></div>
-        <div className="relative max-w-[630px]">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-[hsl(var(--accent))]"><span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" /> Foot camerounais, analyses claires</div>
-          <h1 className="display-font text-[clamp(2.5rem,7vw,5rem)] font-bold leading-[.98] tracking-[-.055em]">Le match se joue.<br /><span className="text-[hsl(var(--accent))]">Le choix aussi.</span></h1>
-          <p className="mt-5 max-w-[480px] text-sm leading-6 text-white/70 sm:text-base">Des pronostics expliqués, des résultats suivis honnêtement. Commencez avec les sélections gratuites du jour.</p>
-          <div className="mt-7 flex flex-wrap gap-3"><a href="#pronostics" className="btn-primary bg-[hsl(var(--accent))] text-[hsl(var(--accent-foreground))]" data-testid="link-see-picks">Voir les pronostics <ArrowDownRight size={17} /></a><Link href="/vip" className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/5" data-testid="link-discover-vip">Offre VIP <ArrowRight size={16} /></Link></div>
-        </div>
-        <div className="relative mt-9 grid grid-cols-3 border-t border-white/15 pt-5 sm:absolute sm:bottom-10 sm:right-10 sm:mt-0 sm:w-[340px] sm:border-l sm:border-t-0 sm:pl-7 sm:pt-0">
-          <div><strong className="display-font block text-2xl text-[hsl(var(--accent))]">{summary.data?.todayCount ?? '—'}</strong><span className="mt-1 block text-[10px] text-white/60">sélections du jour</span></div>
-          <div><strong className="display-font block text-2xl">{summary.data?.freeTodayCount ?? '—'}</strong><span className="mt-1 block text-[10px] text-white/60">en accès libre</span></div>
-          <div><strong className="display-font block text-2xl">{summary.data?.hitRate != null ? `${summary.data.hitRate}%` : '—'}</strong><span className="mt-1 block text-[10px] text-white/60">réussite suivie</span></div>
+  const ticker = ['Pronostics expliqués', 'Résultats publics', 'Sélections gratuites', 'Accès VIP mensuel', 'Aucun pick effacé', 'Jeu responsable'];
+  const steps = [
+    { title: 'Lisez les picks gratuits', text: 'Chaque jour, des sélections ouvertes à tous, avec marché, cote et analyse.' },
+    { title: 'Créez votre compte', text: 'Un espace membre simple pour suivre votre abonnement et vos demandes.' },
+    { title: 'Passez VIP si vous le voulez', text: 'Paiement Mobile Money, vérification manuelle, aucun prélèvement automatique.' },
+  ];
+  return <PageFrame landing>
+    <main>
+      <section className="lp-hero" aria-labelledby="hero-title">
+        <PitchLines />
+        <div className="page-shell flex flex-col items-center py-16 text-center sm:py-24">
+          <div className="lp-rise mb-7 inline-flex items-center gap-2 border border-white/20 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.22em] text-[hsl(var(--pitch))]"><span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--pitch))]" /> Foot camerounais · analyses claires</div>
+          <h1 id="hero-title" className="lp-h1 lp-rise max-w-[900px]" style={{ animationDelay: '.08s' }}>Le match se joue.<br /><span className="lp-outline">Le choix aussi.</span></h1>
+          <p className="lp-rise mt-6 max-w-[560px] text-[17px] leading-7 text-white/75 sm:text-lg" style={{ animationDelay: '.18s' }}>Des pronostics expliqués, des résultats suivis honnêtement. Commencez avec les sélections gratuites du jour.</p>
+          <div className="lp-rise mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row" style={{ animationDelay: '.28s' }}>
+            <a href="#pronostics" className="btn-primary bg-[hsl(var(--pitch))] px-6 py-3.5 text-[hsl(var(--accent-foreground))]" data-testid="link-see-picks">Voir les pronostics <ArrowDownRight size={17} /></a>
+            <Link href="/vip" className="inline-flex items-center justify-center gap-2 rounded-[4px] border border-white/30 px-6 py-3.5 text-sm font-extrabold uppercase tracking-[.06em] transition-colors hover:bg-white/10" data-testid="link-discover-vip">Offre VIP <ArrowRight size={16} /></Link>
+          </div>
+          <dl className="lp-rise mt-14 grid w-full max-w-[720px] grid-cols-3 gap-4 text-left sm:gap-8" style={{ animationDelay: '.4s' }} data-testid="hero-summary">
+            <div className="lp-stat pt-3"><dd className="anton text-3xl text-[hsl(var(--pitch))] sm:text-5xl" data-testid="text-today-count">{summary.data?.todayCount ?? '—'}</dd><dt className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/60 sm:text-xs">sélections du jour</dt></div>
+            <div className="lp-stat pt-3"><dd className="anton text-3xl sm:text-5xl" data-testid="text-free-count">{summary.data?.freeTodayCount ?? '—'}</dd><dt className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/60 sm:text-xs">en accès libre</dt></div>
+            <div className="lp-stat pt-3"><dd className="anton text-3xl sm:text-5xl" data-testid="text-hit-rate">{summary.data?.hitRate != null ? `${summary.data.hitRate}%` : '—'}</dd><dt className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/60 sm:text-xs">réussite suivie</dt></div>
+          </dl>
         </div>
       </section>
 
-      <section className="mt-9 grid gap-6 lg:grid-cols-[1fr_300px]" id="pronostics">
-        <div>
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div><p className="eyebrow">À l’affiche</p><h2 className="display-font mt-1 text-2xl font-bold tracking-tight">Pronostics du jour</h2></div>
-            <span className="text-xs font-medium text-[hsl(var(--muted-foreground))]">{predictions.data ? `${free.length} gratuit${free.length > 1 ? 's' : ''} · ${vipCount} VIP` : 'Données indisponibles'}</span>
-          </div>
-          {predictions.isLoading ? <div className="space-y-3"><PredictionSkeleton /><PredictionSkeleton /></div>
-            : predictions.isError ? <ErrorLine message="Impossible de charger les pronostics." retry={() => predictions.refetch()} />
-              : picks.length === 0 ? <div className="surface px-6 py-10 text-center"><CalendarDays size={24} className="mx-auto text-[hsl(var(--primary))]" /><h3 className="mt-3 font-semibold">Pas encore de sélection publiée</h3><p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Revenez avant les prochains coups d’envoi.</p></div>
-                : <div className="space-y-3">{picks.map((pick) => <PredictionCard key={pick.id} item={pick} />)}</div>}
-        </div>
-        <aside className="space-y-4">
-          <div className="surface overflow-hidden p-5">
-            <div className="flex items-center justify-between"><span className="eyebrow">Notre méthode</span><Activity size={17} className="text-[hsl(var(--primary))]" /></div>
-            <h3 className="display-font mt-3 text-xl font-bold">Tout est suivi.</h3>
-            <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">Chaque pronostic publié reste visible, avec son résultat après le match. Pas de sélection effacée après coup.</p>
-            <div className="mt-5 flex items-center gap-2 border-t border-[hsl(var(--border))] pt-4 text-sm"><span className="display-font font-bold">{summary.data?.settledCount ?? '—'}</span><span className="text-[hsl(var(--muted-foreground))]">pronostics déjà réglés</span></div>
-          </div>
-          <div className="rounded-[18px] bg-[hsl(var(--accent)/.24)] p-5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider"><Sparkles size={15} /> Membres VIP</div>
-            <h3 className="display-font mt-3 text-xl font-bold">Plus d’analyse.<br />Même transparence.</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--foreground)/.78)]">Débloquez les picks VIP pour 1 000 FCFA par mois. Activation manuelle après vérification.</p>
-            <Link href={user ? '/vip' : '/sign-up'} className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[hsl(var(--primary))]" data-testid="link-vip-join">En savoir plus <ArrowRight size={15} /></Link>
-          </div>
-          <div className="rounded-[18px] border border-[hsl(var(--border))] px-5 py-4 text-xs leading-5 text-[hsl(var(--muted-foreground))]"><ShieldCheck size={16} className="mb-2 text-[hsl(var(--primary))]" />Les pronostics sont des analyses, pas des garanties de gain. Jouez de façon responsable et uniquement avec des moyens que vous pouvez perdre.</div>
-        </aside>
-      </section>
+      <div className="overflow-hidden bg-[hsl(var(--pitch))] py-3 text-[hsl(var(--accent-foreground))]" aria-hidden="true">
+        <div className="lp-marquee">{[...ticker, ...ticker, ...ticker, ...ticker].map((word, i) => <span key={i} className="anton flex items-center gap-6 pr-6 text-lg">{word}<span className="h-2 w-2 rotate-45 bg-[hsl(var(--navy))]" /></span>)}</div>
+      </div>
 
-      <section id="resultats" className="mt-12">
-        <div className="mb-4 flex items-end justify-between"><div><p className="eyebrow">Bilan public</p><h2 className="display-font mt-1 text-2xl font-bold">Les derniers résultats</h2></div><span className="text-xs text-[hsl(var(--muted-foreground))]">Historique sans filtre</span></div>
-        {summary.isLoading ? <div className="surface p-6"><div className="skeleton h-5 w-48" /></div>
-          : summary.isError ? <ErrorLine message="Le bilan n’est pas disponible pour le moment." retry={() => summary.refetch()} />
-            : recent.length === 0 ? <div className="surface px-6 py-8 text-sm text-[hsl(var(--muted-foreground))]">Les premiers résultats apparaîtront après les rencontres.</div>
-              : <div className="grid gap-3 md:grid-cols-2">{recent.map((result) => <PredictionCard key={result.id} item={result} />)}</div>}
-      </section>
-      <p className="my-9 text-center text-[11px] leading-5 text-[hsl(var(--muted-foreground))]">Les statistiques reflètent uniquement les pronostics publiés et réglés. Elles ne préjugent pas des résultats à venir.</p>
+      <div className="page-shell">
+        <section className="mt-16 grid scroll-mt-6 gap-8 lg:grid-cols-[1fr_320px]" id="pronostics">
+          <div>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[hsl(var(--foreground))] pb-4">
+              <div><p className="eyebrow">À l’affiche</p><h2 className="lp-h2 mt-2">Pronostics du jour</h2></div>
+              <span className="text-sm font-semibold text-[hsl(var(--muted-foreground))]" data-testid="text-picks-count">{predictions.data ? `${free.length} gratuit${free.length > 1 ? 's' : ''} · ${vipCount} VIP` : 'Données indisponibles'}</span>
+            </div>
+            {predictions.isLoading ? <div className="space-y-3"><PredictionSkeleton /><PredictionSkeleton /></div>
+              : predictions.isError ? <ErrorLine message="Impossible de charger les pronostics." retry={() => predictions.refetch()} />
+                : picks.length === 0 ? <div className="surface relative overflow-hidden px-6 py-12 text-center"><CalendarDays size={28} className="mx-auto text-[hsl(var(--primary))]" /><h3 className="anton mt-4 text-2xl">Pas encore de sélection publiée</h3><p className="mt-2 text-[hsl(var(--muted-foreground))]">Revenez avant les prochains coups d’envoi.</p></div>
+                  : <div className="space-y-3">{picks.map((pick) => <PredictionCard key={pick.id} item={pick} />)}</div>}
+          </div>
+          <aside className="space-y-4">
+            <div className="surface p-6">
+              <div className="flex items-center justify-between"><span className="eyebrow">Notre méthode</span><Activity size={18} className="text-[hsl(var(--primary))]" /></div>
+              <h3 className="anton mt-3 text-3xl">Tout est suivi.</h3>
+              <p className="mt-2 leading-7 text-[hsl(var(--muted-foreground))]">Chaque pronostic publié reste visible, avec son résultat après le match. Pas de sélection effacée après coup.</p>
+              <div className="mt-5 flex items-baseline gap-2 border-t border-[hsl(var(--border))] pt-4"><span className="anton text-3xl text-[hsl(var(--primary))]" data-testid="text-settled-count">{summary.data?.settledCount ?? '—'}</span><span className="text-sm text-[hsl(var(--muted-foreground))]">pronostics déjà réglés</span></div>
+            </div>
+            <div className="relative overflow-hidden rounded-[6px] bg-[hsl(var(--navy))] p-6 text-white">
+              <svg className="lp-ball pointer-events-none absolute -right-10 -top-10 h-36 w-36 opacity-20" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="50" cy="50" r="46" /><path d="M50 30 L68 43 L61 64 L39 64 L32 43 Z" /><path d="M50 4 V30 M68 43 L92 35 M61 64 L76 88 M39 64 L24 88 M32 43 L8 35" /></svg>
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.2em] text-[hsl(var(--pitch))]"><Sparkles size={15} /> Membres VIP</div>
+              <h3 className="anton mt-3 text-3xl leading-none">Plus d’analyse.<br />Même transparence.</h3>
+              <p className="mt-3 text-[15px] leading-relaxed text-white/75">Débloquez les picks VIP pour 1 000 FCFA par mois. Activation manuelle après vérification.</p>
+              <Link href={user ? '/vip' : '/sign-up'} className="mt-5 inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wider text-[hsl(var(--pitch))] hover:underline" data-testid="link-vip-join">En savoir plus <ArrowRight size={15} /></Link>
+            </div>
+            <div className="rounded-[6px] border border-[hsl(var(--border))] px-5 py-4 text-sm leading-6 text-[hsl(var(--muted-foreground))]"><ShieldCheck size={17} className="mb-2 text-[hsl(var(--primary))]" />Les pronostics sont des analyses, pas des garanties de gain. Jouez de façon responsable et uniquement avec des moyens que vous pouvez perdre.</div>
+          </aside>
+        </section>
+
+        <section className="mt-20" aria-labelledby="steps-title" style={{ counterReset: 'step' }}>
+          <p className="eyebrow">Comment ça marche</p>
+          <h2 id="steps-title" className="lp-h2 mt-2 max-w-xl">Trois temps, <span className="text-[hsl(var(--primary))]">zéro zone grise.</span></h2>
+          <ol className="mt-8 divide-y divide-[hsl(var(--border))] border-y border-[hsl(var(--border))]">
+            {steps.map((step) => <li key={step.title} className="lp-step grid gap-2 py-6 sm:grid-cols-[120px_1fr_1.3fr] sm:items-baseline sm:gap-8">
+              <span className="lp-step-n anton text-5xl text-[hsl(var(--accent))]" aria-hidden="true" />
+              <h3 className="anton text-2xl">{step.title}</h3>
+              <p className="leading-7 text-[hsl(var(--muted-foreground))]">{step.text}</p>
+            </li>)}
+          </ol>
+        </section>
+
+        <section id="resultats" className="mt-20 scroll-mt-6">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[hsl(var(--foreground))] pb-4"><div><p className="eyebrow">Bilan public</p><h2 className="lp-h2 mt-2">Les derniers résultats</h2></div><span className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">Historique sans filtre</span></div>
+          {summary.isLoading ? <div className="surface p-6"><div className="skeleton h-5 w-48" /></div>
+            : summary.isError ? <ErrorLine message="Le bilan n’est pas disponible pour le moment." retry={() => summary.refetch()} />
+              : recent.length === 0 ? <div className="surface px-6 py-10 text-center text-[hsl(var(--muted-foreground))]">Les premiers résultats apparaîtront après les rencontres.</div>
+                : <div className="grid gap-3 md:grid-cols-2">{recent.map((result) => <PredictionCard key={result.id} item={result} />)}</div>}
+        </section>
+
+        <section className="lp-hero mt-20 rounded-[6px] px-6 py-14 text-center sm:px-12" aria-labelledby="cta-title">
+          <PitchLines />
+          <h2 id="cta-title" className="lp-h1 !text-[clamp(2.4rem,7vw,4.2rem)]">Prêt pour le <span className="text-[hsl(var(--pitch))]">coup d’envoi ?</span></h2>
+          <p className="mx-auto mt-4 max-w-md text-white/75">Compte gratuit, picks ouverts chaque jour. Le VIP reste un choix.</p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            {user ? <Link href="/dashboard" className="btn-primary bg-[hsl(var(--pitch))] px-6 py-3.5 text-[hsl(var(--accent-foreground))]" data-testid="link-cta-dashboard">Mon tableau de bord <ArrowRight size={16} /></Link>
+              : <Link href="/sign-up" className="btn-primary bg-[hsl(var(--pitch))] px-6 py-3.5 text-[hsl(var(--accent-foreground))]" data-testid="link-cta-sign-up">Créer mon compte <ArrowRight size={16} /></Link>}
+            <Link href="/vip" className="inline-flex items-center justify-center gap-2 rounded-[4px] border border-white/30 px-6 py-3.5 text-sm font-extrabold uppercase tracking-[.06em] text-white hover:bg-white/10" data-testid="link-cta-vip">Espace VIP <ArrowRight size={16} /></Link>
+          </div>
+        </section>
+        <p className="my-10 text-center text-xs leading-5 text-[hsl(var(--muted-foreground))]">Les statistiques reflètent uniquement les pronostics publiés et réglés. Elles ne préjugent pas des résultats à venir.</p>
+      </div>
     </main>
   </PageFrame>;
 }
