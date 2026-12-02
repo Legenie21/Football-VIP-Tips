@@ -31,20 +31,17 @@ et Sortir.
 **How to apply:** conserver la navigation publique pour les visiteurs ;
 ne pas réintroduire le bandeau sur les formulaires ou les pages membres.
 
-La priorité actuelle demandée est de mettre d'abord le site en ligne sur
-Plesk, puis de finaliser la base de données. Mailtrap viendra plus tard.
-Cette priorité remplace l'ordre initial qui plaçait la mise en service après
-le raccordement de tous les services. Si une étape nécessite des informations
+La mise en ligne cible Plesk et la base réelle reste Cybrancee. Le propriétaire
+demande maintenant de raccorder Mailtrap pour les OTP de vérification e-mail et
+de récupération de mot de passe. Si une étape nécessite des informations
 ou une intervention du propriétaire, s'arrêter à cette étape et expliquer
 précisément ce qui manque.
 
 **Why:** le propriétaire exige un travail progressif et refuse les fausses
 configurations ou l'utilisation d'un autre service par défaut.
 
-**How to apply:** ne pas bloquer la mise en ligne ou le raccordement SQL sur
-l'absence de SMTP. La nouvelle inscription sans confirmation e-mail ne nécessite
-pas de SMTP ; la récupération de mot de passe par e-mail attend la messagerie.
-Ne pas remplacer Cybrancee par
+**How to apply:** ne pas simuler un envoi d’e-mail ni modifier les DNS déjà
+configurés par le propriétaire. Ne pas remplacer Cybrancee par
 une base Replit simplement parce qu'une variable de connexion est disponible ;
 confirmer le moteur réel et les conditions de connexion depuis Plesk.
 

@@ -9,11 +9,11 @@ Le site existant utilisait Clerk configuré automatiquement par Replit, même si
 
 **How to apply:** mettre en place la gestion directe des comptes pour satisfaire les exigences ci-dessous ; ne pas activer Auth0 à la place.
 
-Le parcours demandé maintenant est une inscription avec e-mail, nom d’utilisateur et mot de passe, sans e-mail de confirmation. Après inscription, l’utilisateur doit pouvoir se connecter et accéder à son tableau de bord. Aucun OTP n’est demandé à l’inscription ou à la connexion.
+Le parcours demandé maintenant est une inscription avec e-mail, nom d’utilisateur et mot de passe, suivie d’une confirmation obligatoire de l’adresse e-mail par code OTP avant l’accès au compte. La récupération du mot de passe doit également utiliser un code OTP par e-mail. Aucun OTP n’est demandé à la connexion habituelle.
 
-**Why:** le propriétaire a remplacé son exigence initiale de vérification OTP à l’inscription et la collecte du nom, du prénom et du téléphone par ce parcours simplifié.
+**Why:** le propriétaire a demandé de raccorder Mailtrap et de rétablir la vérification de l’adresse e-mail après inscription.
 
-**How to apply:** activer le compte sans messagerie ; ne pas réintroduire la vérification OTP à l’inscription. Ne pas considérer une adresse non vérifiée comme une preuve de propriété.
+**How to apply:** vérifier l’adresse avant d’activer l’accès membre ; ne pas considérer une adresse non vérifiée comme une preuve de propriété. Préserver les comptes et les données existants.
 
 Le propriétaire demande un minimum de 6 caractères pour le mot de passe à
 l'inscription, et des pages Connexion et Inscription séparées sans onglets
@@ -25,11 +25,11 @@ côte à côte. L'utilisateur doit confirmer son mot de passe à l'inscription.
 conserver des liens simples entre les deux pages plutôt qu'un sélecteur d'onglets.
 Exiger deux saisies identiques avant d'envoyer la demande d'inscription.
 
-La récupération de mot de passe par OTP e-mail reste une exigence antérieure, distincte du nouveau parcours d’inscription. Mailtrap doit être raccordé plus tard.
+Mailtrap doit maintenant être raccordé pour la vérification de l’adresse e-mail et la récupération du mot de passe par OTP uniquement.
 
-**Why:** la nouvelle demande retire la confirmation à l’inscription, sans demander de modifier la récupération des mots de passe.
+**Why:** le propriétaire précise que les autres e-mails seront définis plus tard.
 
-**How to apply:** ne pas bloquer l’inscription sur le SMTP ; ne pas simuler une récupération de mot de passe opérationnelle sans transport d’e-mails.
+**How to apply:** ne pas ajouter d’autres notifications ; ne pas simuler un envoi opérationnel sans transport d’e-mails.
 
 Le propriétaire avait indiqué qu’il n’y avait aucun compte existant lors de la préparation de l’authentification.
 
@@ -47,10 +47,10 @@ Le propriétaire a confirmé MariaDB 11.4.14 par une capture phpMyAdmin le 23 no
 
 **Why:** résultats de `SELECT VERSION()` et `SHOW TABLES` fournis par le propriétaire, après l’indication initiale « MySQL ou MariaDB ».
 
-**How to apply:** cibler MariaDB, sans supposer que la base reste vide ; préserver les données et fournir le SQL à exécuter dans phpMyAdmin. Ne pas bloquer les comptes sans confirmation sur le SMTP.
+**How to apply:** cibler MariaDB, sans supposer que la base reste vide ; préserver les données et fournir le SQL à exécuter dans phpMyAdmin.
 
-Le propriétaire dispose de Mailtrap et souhaite le connecter plus tard.
+Le propriétaire dispose de Mailtrap et indique avoir terminé la configuration du domaine et des DNS.
 
-**Why:** choix et report explicitement indiqués par le propriétaire.
+**Why:** le propriétaire demande maintenant de terminer le raccordement dans le code.
 
-**How to apply:** ne pas lancer le raccordement Mailtrap ni demander ses identifiants avant qu'il souhaite le connecter ; vérifier alors si son offre permet l'envoi réel plutôt que le seul test des e-mails.
+**How to apply:** réutiliser Mailtrap sans modifier les DNS ; utiliser l’envoi réel et non le bac à sable, avec les identifiants transmis exclusivement par le gestionnaire de secrets.
