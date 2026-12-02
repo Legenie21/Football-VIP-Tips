@@ -78,6 +78,7 @@ function SiteHeader() {
   const { isSignedIn, user, signOut, isSigningOut } = useAppAuth();
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useLocation();
+  if (isSignedIn) return null;
   return <header className="relative z-20 border-b border-[hsl(var(--border))] bg-[hsl(var(--background)/.94)]">
     <div className="page-shell flex h-[74px] items-center justify-between">
       <Link href="/" className="flex items-center gap-3" data-testid="link-home">
@@ -115,15 +116,9 @@ function SiteHeader() {
   </header>;
 }
 
-function PreparationNotice() {
-  return <div role="note" className="border-b border-[hsl(var(--accent)/.5)] bg-[hsl(var(--accent)/.18)] text-[hsl(var(--foreground))]" data-testid="status-preparation">
-    <div className="page-shell flex items-start gap-2 py-2.5 text-xs leading-5"><CircleAlert size={15} className="mt-0.5 shrink-0" /><span><strong>Site en préparation.</strong> Les comptes membres se créent sans e-mail de confirmation. Les données des pronostics et le suivi des abonnements sont encore en cours de configuration : rien n’est affiché tant que ce n’est pas opérationnel.</span></div>
-  </div>;
-}
-
 function PageFrame({ children, notice, clearNotice, landing }: { children: ReactNode; notice?: string; clearNotice?: () => void; landing?: boolean }) {
   return <div className={`${landing ? 'landing ' : ''}min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]`}>
-    <PreparationNotice /><SiteHeader />{children}
+    <SiteHeader />{children}
     <footer className="mt-20 border-t-4 border-t-[hsl(var(--primary))] border-[hsl(var(--border))] py-8">
       <div className="page-shell flex flex-col justify-between gap-4 text-xs text-[hsl(var(--muted-foreground))] sm:flex-row sm:items-center">
         <span>© {new Date().getFullYear()} teamprono · Yaoundé, Cameroun</span>
@@ -577,8 +572,8 @@ function Router() {
   const [location] = useLocation();
   return <ErrorBoundary resetKey={location}><Switch>
     <Route path="/" component={Home} />
-    <Route path="/sign-in/*?">{() => <MemberAuthPage mode="signin" notice={<PreparationNotice />} />}</Route>
-    <Route path="/sign-up/*?">{() => <MemberAuthPage mode="signup" notice={<PreparationNotice />} />}</Route>
+    <Route path="/sign-in/*?">{() => <MemberAuthPage mode="signin" />}</Route>
+    <Route path="/sign-up/*?">{() => <MemberAuthPage mode="signup" />}</Route>
     <Route path="/dashboard">{() => <MemberDashboardPage Frame={PageFrame} />}</Route>
     <Route path="/vip" component={VipPage} />
     <Route path="/admin" component={AdminPage} />

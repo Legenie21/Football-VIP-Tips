@@ -21,6 +21,16 @@ partout sur le site.
 **How to apply:** utiliser teamprono dans les contenus visibles et les titres
 des pages ; ne pas renommer les identifiants techniques ni les données existantes.
 
+La barre de navigation publique ne doit plus apparaître quand l'utilisateur
+est connecté. Le bandeau « Site en préparation » doit être supprimé partout.
+
+**Why:** demande explicite du propriétaire à partir de la capture de la barre
+comprenant Pronostics, Résultats, Espace VIP, Mon tableau de bord, Administration
+et Sortir.
+
+**How to apply:** conserver la navigation publique pour les visiteurs ;
+ne pas réintroduire le bandeau sur les formulaires ou les pages membres.
+
 La priorité actuelle demandée est de mettre d'abord le site en ligne sur
 Plesk, puis de finaliser la base de données. Mailtrap viendra plus tard.
 Cette priorité remplace l'ordre initial qui plaçait la mise en service après

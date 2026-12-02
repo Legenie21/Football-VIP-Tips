@@ -56,7 +56,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
   </div>;
 }
 
-export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode }) {
+export function MemberAuthPage({ mode }: { mode: Mode }) {
   const signup = mode === 'signup';
   usePageMeta(
     signup ? 'Inscription · teamprono' : 'Connexion · teamprono',
@@ -108,8 +108,7 @@ export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode
   const pwLen = password.length;
 
   return <div className="min-h-[100dvh] bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
-    {notice}
-    <div className="page-shell flex min-h-[calc(100dvh-44px)] flex-col justify-center py-10">
+    <div className="page-shell flex min-h-[100dvh] flex-col justify-center py-10">
       <div className="mb-6 text-center"><Link href="/" className="inline-flex items-center gap-3" data-testid="link-auth-home"><span className="grid h-10 w-10 place-items-center rounded-[14px] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"><Trophy size={21} /></span><span className="display-font text-left text-sm font-bold">teamprono</span></Link></div>
       <section className="surface arrive mx-auto w-full max-w-[440px] p-6 sm:p-8" aria-labelledby="auth-title">
         <p className="eyebrow">{signup ? 'Nouveau membre' : 'Espace membre'}</p>
