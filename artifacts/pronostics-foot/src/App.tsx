@@ -86,7 +86,7 @@ function SiteHeader() {
       </Link>
       <nav className={`${open ? 'absolute left-0 right-0 top-[73px] flex flex-col border-b bg-[hsl(var(--background))] p-5 shadow-md' : 'hidden'} gap-6 text-sm font-semibold lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
         <Link href="/#pronostics" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-pronostics">Pronostics</Link>
-        <a href={`${basePath}/#resultats`} onClick={(e) => { e.preventDefault(); setOpen(false); if (location === '/') { document.getElementById('resultats')?.scrollIntoView({ behavior: 'smooth' }); window.history.replaceState(null, '', `${basePath}/#resultats`); } else { setLocation('/#resultats'); } }} data-testid="link-resultats" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]">Résultats</a>
+        <a href={`${basePath}/#resultats`} onClick={(e) => { e.preventDefault(); setOpen(false); if (location === '/') { document.getElementById('resultats')?.scrollIntoView({ behavior: 'instant' }); window.history.replaceState(null, '', `${basePath}/#resultats`); } else { setLocation('/#resultats'); } }} data-testid="link-resultats" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]">Résultats</a>
         <Link href="/vip" className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-vip-nav">Espace VIP</Link>
         {isSignedIn && <Link href="/dashboard" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-dashboard">Mon tableau de bord</Link>}
         {isSignedIn && user?.role === 'admin' && <Link href="/admin" onClick={() => setOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]" data-testid="link-admin">Administration</Link>}
@@ -184,13 +184,6 @@ function PredictionCard({ item }: { item: Prediction }) {
   </article>;
 }
 
-function PitchLines() {
-  return <svg className="lp-pitch" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="white" strokeWidth="2">
-    <rect x="40" y="40" width="1120" height="620" /><line x1="600" y1="40" x2="600" y2="660" /><circle cx="600" cy="350" r="110" /><circle cx="600" cy="350" r="5" fill="white" />
-    <rect x="40" y="200" width="160" height="300" /><rect x="40" y="275" width="60" height="150" /><rect x="1000" y="200" width="160" height="300" /><rect x="1100" y="275" width="60" height="150" />
-  </svg>;
-}
-
 function Home() {
   const qc = useQueryClient();
   const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey() } });
@@ -212,7 +205,7 @@ function Home() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id) return;
-    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' }), 80);
     return () => window.clearTimeout(t);
   }, []);
   const hasVipAccess = Boolean(
@@ -234,7 +227,6 @@ function Home() {
   return <PageFrame landing>
     <main>
       <section className="lp-hero" aria-labelledby="hero-title">
-        <PitchLines />
         <div className="page-shell flex flex-col items-center py-16 text-center sm:py-24">
           <div className="lp-rise mb-7 inline-flex items-center gap-2 border border-white/20 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.22em] text-[hsl(var(--pitch))]"><span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--pitch))]" /> Foot camerounais · analyses claires</div>
           <h1 id="hero-title" className="lp-h1 lp-rise max-w-[900px]" style={{ animationDelay: '.08s' }}>Le match se joue.<br /><span className="lp-outline">Le choix aussi.</span></h1>
@@ -252,7 +244,7 @@ function Home() {
       </section>
 
       <div className="overflow-hidden bg-[hsl(var(--pitch))] py-3 text-[hsl(var(--accent-foreground))]" aria-hidden="true">
-        <div className="lp-marquee">{[...ticker, ...ticker, ...ticker, ...ticker].map((word, i) => <span key={i} className="anton flex items-center gap-6 pr-6 text-lg">{word}<span className="h-2 w-2 rotate-45 bg-[hsl(var(--navy))]" /></span>)}</div>
+        <div className="lp-marquee">{ticker.map((word) => <span key={word} className="anton px-3 text-lg">{word}</span>)}</div>
       </div>
 
       <div className="page-shell">
@@ -275,7 +267,6 @@ function Home() {
               <div className="mt-5 flex items-baseline gap-2 border-t border-[hsl(var(--border))] pt-4"><span className="anton text-3xl text-[hsl(var(--primary))]" data-testid="text-settled-count">{summary.data?.settledCount ?? '—'}</span><span className="text-sm text-[hsl(var(--muted-foreground))]">pronostics déjà réglés</span></div>
             </div>
             <div className="relative overflow-hidden rounded-[6px] bg-[hsl(var(--navy))] p-6 text-white">
-              <svg className="lp-ball pointer-events-none absolute -right-10 -top-10 h-36 w-36 opacity-20" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="50" cy="50" r="46" /><path d="M50 30 L68 43 L61 64 L39 64 L32 43 Z" /><path d="M50 4 V30 M68 43 L92 35 M61 64 L76 88 M39 64 L24 88 M32 43 L8 35" /></svg>
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.2em] text-[hsl(var(--pitch))]"><Sparkles size={15} /> Membres VIP</div>
               <h3 className="anton mt-3 text-3xl leading-none">Plus d’analyse.<br />Même transparence.</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-white/75">Débloquez les picks VIP pour 1 000 FCFA par mois. Activation manuelle après vérification.</p>
@@ -306,7 +297,6 @@ function Home() {
         </section>
 
         <section className="lp-hero mt-20 rounded-[6px] px-6 py-14 text-center sm:px-12" aria-labelledby="cta-title">
-          <PitchLines />
           <h2 id="cta-title" className="lp-h1 !text-[clamp(2.4rem,7vw,4.2rem)]">Prêt pour le <span className="text-[hsl(var(--pitch))]">coup d’envoi ?</span></h2>
           <p className="mx-auto mt-4 max-w-md text-white/75">Compte gratuit, picks ouverts chaque jour. Le VIP reste un choix.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

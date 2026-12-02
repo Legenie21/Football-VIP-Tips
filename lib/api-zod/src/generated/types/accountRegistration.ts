@@ -16,7 +16,7 @@ export interface AccountRegistration {
      */
   username: string;
   /**
-     * @minLength 12
+     * @minLength 6
      * @maxLength 128
      */
   password: string;

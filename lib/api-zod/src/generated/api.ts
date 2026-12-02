@@ -18,7 +18,7 @@ export const registerAccountBodyUsernameMax = 30;
 
 
 export const registerAccountBodyUsernameRegExp = new RegExp('^[a-zA-Z0-9_.-]+$');
-export const registerAccountBodyPasswordMin = 12;
+export const registerAccountBodyPasswordMin = 6;
 export const registerAccountBodyPasswordMax = 128;
 
 

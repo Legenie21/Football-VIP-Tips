@@ -85,6 +85,16 @@ les autres pages du site.
 les pages membres, VIP, administration et authentification, y compris les
 nouvelles fonctionnalités.
 
+Le propriétaire veut supprimer les « effets IA » sur toute la plateforme,
+ce qu'il a précisé comme « Animations et effets visuels ».
+
+**Why:** clarification explicite du propriétaire, sans demande de suppression
+de fonctionnalités d'intelligence artificielle.
+
+**How to apply:** garder une présentation statique sans animations décoratives,
+dégradés ou effets de survol animés ; conserver les retours fonctionnels et
+les indicateurs de chargement.
+
 Le propriétaire veut un panneau administrateur (`/admin`) qui gère toutes les
 fonctionnalités du site. Toute nouvelle fonctionnalité ajoutée au site doit
 aussi être gérable depuis ce panneau.

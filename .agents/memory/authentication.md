@@ -15,6 +15,15 @@ Le parcours demandé maintenant est une inscription avec e-mail, nom d’utilisa
 
 **How to apply:** activer le compte sans messagerie ; ne pas réintroduire la vérification OTP à l’inscription. Ne pas considérer une adresse non vérifiée comme une preuve de propriété.
 
+Le propriétaire demande un minimum de 6 caractères pour le mot de passe à
+l'inscription, et des pages Connexion et Inscription séparées sans onglets
+côte à côte.
+
+**Why:** demande explicite du propriétaire.
+
+**How to apply:** appliquer le même minimum au formulaire et au serveur ;
+conserver des liens simples entre les deux pages plutôt qu'un sélecteur d'onglets.
+
 La récupération de mot de passe par OTP e-mail reste une exigence antérieure, distincte du nouveau parcours d’inscription. Mailtrap doit être raccordé plus tard.
 
 **Why:** la nouvelle demande retire la confirmation à l’inscription, sans demander de modifier la récupération des mots de passe.

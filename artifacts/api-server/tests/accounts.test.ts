@@ -116,6 +116,16 @@ test("l'inscription active le compte sans e-mail et ouvre une session HttpOnly s
   assert.equal((await (await request("/api/auth/session", { cookie: authCookie })).json()).user.id, user.id);
 }));
 
+test("un mot de passe de 6 caractères permet l'inscription puis la connexion", () => fixture(async (request, store) => {
+  const data = { ...valid, password: "Abc237" };
+  const registered = await request("/api/auth/register", { data });
+  assert.equal(registered.status, 201);
+  assert.equal(store.users.size, 1);
+  const loggedIn = await request("/api/auth/login", { data: { email: data.email, password: data.password } });
+  assert.equal(loggedIn.status, 200);
+  assert.equal((await (await request("/api/member/dashboard", { cookie: cookie(loggedIn) })).json()).user.email, data.email);
+}));
+
 test("les champs invalides et l'injection du rôle administrateur sont refusés", () => fixture(async (request, store) => {
   for (const data of [
     { ...valid, password: "court" }, { ...valid, email: "invalide" },

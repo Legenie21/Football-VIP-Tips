@@ -71,7 +71,7 @@ export function createAccountRouter(store: AccountStore = accountStore): IRouter
     } : req.body;
     const parsed = RegisterAccountBody.strict().safeParse(input);
     if (!parsed.success) {
-      res.status(400).json({ error: "Indiquez un e-mail valide, un nom d’utilisateur de 3 à 30 caractères (lettres, chiffres, . _ -) et un mot de passe de 12 à 128 caractères." });
+      res.status(400).json({ error: "Indiquez un e-mail valide, un nom d’utilisateur de 3 à 30 caractères (lettres, chiffres, . _ -) et un mot de passe de 6 à 128 caractères." });
       return;
     }
     if (!/^[\x21-\x7e]+$/.test(parsed.data.email)) {

@@ -23,7 +23,7 @@ function validate(mode: Mode, email: string, username: string, password: string)
   if (mode === 'signup') {
     if (!username) e.username = 'Choisissez un nom d’utilisateur.';
     else if (!USERNAME_RE.test(username)) e.username = 'De 3 à 30 caractères : lettres sans accent, chiffres, point, tiret ou tiret bas.';
-    if (password.length < 12) e.password = 'Au moins 12 caractères.';
+    if (password.length < 6) e.password = 'Au moins 6 caractères.';
     else if (password.length > 128) e.password = '128 caractères maximum.';
   } else if (!password) e.password = 'Indiquez votre mot de passe.';
   else if (password.length > 128) e.password = '128 caractères maximum.';
@@ -116,11 +116,6 @@ export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode
         <h1 id="auth-title" className="display-font mt-2 text-2xl font-bold tracking-tight">{signup ? 'Créer votre compte' : 'Ravi de vous revoir'}</h1>
         <p className="mt-2 text-sm leading-6 text-[hsl(var(--muted-foreground))]">{signup ? 'Trois champs, aucun code à recevoir. Votre session s’ouvre dès la création.' : 'Connectez-vous avec votre e-mail et votre mot de passe.'}</p>
 
-        <div className="mt-5 grid grid-cols-2 rounded-full bg-[hsl(var(--muted))] p-1 text-xs font-bold" role="tablist" aria-label="Choix du formulaire">
-          <Link href={`/sign-in${search ? `?${search}` : ''}`} role="tab" aria-selected={!signup} className={`rounded-full py-2 text-center transition-colors ${!signup ? 'bg-[hsl(var(--card))] text-[hsl(var(--foreground))] shadow-sm' : 'text-[hsl(var(--muted-foreground))]'}`} data-testid="tab-sign-in">Connexion</Link>
-          <Link href={`/sign-up${search ? `?${search}` : ''}`} role="tab" aria-selected={signup} className={`rounded-full py-2 text-center transition-colors ${signup ? 'bg-[hsl(var(--card))] text-[hsl(var(--foreground))] shadow-sm' : 'text-[hsl(var(--muted-foreground))]'}`} data-testid="tab-sign-up">Inscription</Link>
-        </div>
-
         {auth.status === 'error' && <p className="mt-4 rounded-xl bg-[hsl(var(--accent)/.18)] p-3 text-xs leading-5" data-testid="status-session-check">La vérification de session a échoué ; vous pouvez tout de même essayer de vous connecter.</p>}
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-4" aria-busy={pending}>
@@ -135,14 +130,13 @@ export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode
               aria-invalid={Boolean(errors.username)} aria-describedby={errors.username ? 'username-error' : 'username-hint'}
               onChange={(e) => { setUsername(e.target.value); live({ username: e.target.value }); }} placeholder="lion_indomptable" data-testid="input-username" />
           </Field>}
-          <Field id="password" label="Mot de passe" hint={signup ? `12 à 128 caractères · ${pwLen} saisi${pwLen > 1 ? 's' : ''}` : undefined} error={errors.password}>
+          <Field id="password" label="Mot de passe" hint={signup ? `6 à 128 caractères · ${pwLen} saisi${pwLen > 1 ? 's' : ''}` : undefined} error={errors.password}>
             <div className="relative">
-              <input id="password" type={show ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} className="input-field pr-12" value={password} maxLength={128} disabled={pending}
+              <input id="password" type={show ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} className="input-field pr-12" value={password} minLength={signup ? 6 : 1} maxLength={128} disabled={pending}
                 aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : signup ? 'password-hint' : undefined}
                 onChange={(e) => { setPassword(e.target.value); live({ password: e.target.value }); }} data-testid="input-password" />
               <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--primary))]" aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={show} data-testid="button-toggle-password">{show ? <EyeOff size={17} /> : <Eye size={17} />}</button>
             </div>
-            {signup && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[hsl(var(--muted))]" aria-hidden="true"><div className="h-full origin-left rounded-full bg-[hsl(var(--primary))] transition-transform duration-300" style={{ transform: `scaleX(${Math.min(pwLen / 12, 1)})` }} /></div>}
           </Field>
           <button type="submit" className={`btn-primary w-full ${signup ? 'btn-signup' : ''}`} disabled={pending} data-testid="button-submit-auth">
             {pending ? <><LoaderCircle size={16} className="animate-spin" /> {signup ? 'Création du compte…' : 'Connexion…'}</> : <>{signup ? 'Inscription' : 'Se connecter'} <ArrowRight size={16} /></>}
@@ -150,7 +144,7 @@ export function MemberAuthPage({ mode, notice }: { mode: Mode; notice: ReactNode
         </form>
         {!signup && <p className="mt-4 flex items-start gap-2 text-[11px] leading-4 text-[hsl(var(--muted-foreground))]" data-testid="text-forgot-unavailable"><LockKeyhole size={13} className="mt-px shrink-0" />Mot de passe oublié : la réinitialisation par e-mail n’est pas encore disponible.</p>}
         <p className="mt-5 border-t border-[hsl(var(--border))] pt-4 text-center text-xs text-[hsl(var(--muted-foreground))]">
-          {signup ? <>Déjà membre ? <Link href="/sign-in" className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-in">Se connecter</Link></> : <>Pas encore de compte ? <Link href="/sign-up" className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-up">Créer un compte</Link></>}
+          {signup ? <>Déjà membre ? <Link href={`/sign-in${search ? `?${search}` : ''}`} className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-in">Se connecter</Link></> : <>Pas encore de compte ? <Link href={`/sign-up${search ? `?${search}` : ''}`} className="font-bold text-[hsl(var(--primary))]" data-testid="link-to-sign-up">Créer un compte</Link></>}
         </p>
       </section>
       <p className="mx-auto mt-5 max-w-md text-center text-[10px] leading-4 text-[hsl(var(--muted-foreground))]">Les pronostics ne garantissent aucun résultat. Jouez de manière responsable.</p>
