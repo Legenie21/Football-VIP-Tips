@@ -5,6 +5,7 @@ import { ArrowRight, CalendarDays, CircleAlert, LogOut, Mail, ShieldCheck, Spark
 import { getGetAccountSessionQueryKey, getGetMemberDashboardQueryKey, useGetMemberDashboard } from '@workspace/api-client-react';
 import { apiErrorStatus, useAppAuth } from '@/lib/auth-provider';
 import { usePageMeta } from './page-meta';
+import { PredictionResults } from '@/components/prediction-results';
 
 function Skeleton() {
   return <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]" data-testid="status-dashboard-loading"><div className="surface space-y-4 p-6"><div className="skeleton h-4 w-24" /><div className="skeleton h-9 w-56" /><div className="skeleton h-24 w-full" /></div><div className="surface space-y-3 p-6"><div className="skeleton h-4 w-32" /><div className="skeleton h-12 w-full" /><div className="skeleton h-12 w-full" /></div></div>;
@@ -58,5 +59,10 @@ export function MemberDashboardPage({ Frame }: { Frame: ComponentType<{ children
   return <Frame><main className="page-shell py-10 sm:py-14">
     <div className="mb-8"><p className="eyebrow">Espace membre</p><h1 className="display-font mt-2 text-4xl font-bold tracking-tight sm:text-5xl">Mon tableau de bord</h1></div>
     {body}
+    {auth.status === 'authenticated' && dashboard.data && !dashboard.isError && <section id="resultats" className="mt-8" aria-labelledby="member-results-title">
+      <p className="eyebrow">Mes résultats</p>
+      <h2 id="member-results-title" className="display-font mb-5 mt-2 text-2xl font-bold">Résultats des pronostics</h2>
+      <PredictionResults />
+    </section>}
   </main></Frame>;
 }

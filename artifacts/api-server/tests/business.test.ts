@@ -214,7 +214,7 @@ test("les gagnants gratuits restent publics et les gagnants VIP restent rÃ©servÃ
     assert.equal((await call(`/admin/predictions/${id}`, { as: "admin", method: "PATCH", data: { status: "won" } })).status, 200);
   }
   const rows = async (as?: "member" | "admin") =>
-    await (await call("/predictions", { as })).json() as { id: number; status: string }[];
+    await (await call("/predictions?status=won", { as })).json() as { id: number; status: string }[];
   assert.deepEqual((await rows()).map(p => p.id), [ids[0]]);
   assert.deepEqual((await rows("member")).map(p => p.id), [ids[0]]);
   assert.equal((await rows("admin")).length, 2);
@@ -225,7 +225,7 @@ test("les gagnants gratuits restent publics et les gagnants VIP restent rÃ©servÃ
   await business.manageMembership("member-1", { action: "suspend" }, new Date());
   assert.deepEqual((await rows("member")).map(p => p.id), [ids[0]]);
   assert.equal((await call(`/admin/predictions/${ids[0]}`, { as: "admin", method: "PATCH", data: { status: "upcoming" } })).status, 200);
-  assert.equal((await rows()).find(p => p.id === ids[0])?.status, "upcoming");
+  assert.deepEqual(await rows(), []);
 }));
 
 test("une demande de paiement approuvÃ©e active l'abonnement du membre", () => fixture(async ({ call, business }) => {

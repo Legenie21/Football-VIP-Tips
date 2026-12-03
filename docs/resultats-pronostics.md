@@ -21,8 +21,13 @@ La seule heure du coup d'envoi ne permet pas de déclarer un match terminé.
 - En attente et annulé : présentation neutre.
 - Les résultats gratuits sont publics. Les résultats VIP gardent la même
   protection que les pronostics VIP.
-- Les pages ouvertes récupèrent les résultats et les statistiques toutes les
-  30 secondes lorsqu'elles sont visibles, ainsi qu'au retour sur la fenêtre.
+- Les gagnants sont affichés dans le tableau de bord membre et dans la
+  rubrique Résultats de l'accueil, indépendamment du chargement du bilan global.
+- Les résultats sont lus depuis la liste autorisée des pronostics gagnants,
+  et non depuis le résumé public, qui ne contient que des pronostics gratuits.
+- Les pages ouvertes récupèrent les gagnants toutes les 15 secondes lorsqu'elles
+  sont visibles, ainsi qu'au retour sur la fenêtre. Un bouton permet aussi de
+  les actualiser immédiatement. Les statistiques restent rafraîchies à 30 secondes.
 - Après saisie dans l'administration, la liste et les statistiques sont
   actualisées immédiatement.
 

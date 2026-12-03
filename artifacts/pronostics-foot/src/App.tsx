@@ -26,6 +26,7 @@ import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuth
 import { AdminMembersTab } from '@/pages/admin-members';
 import { AdminResultsTab } from '@/pages/admin-results';
 import { PredictionResult, resultSurface } from '@/components/prediction-result';
+import { PredictionResults } from '@/components/prediction-results';
 import { MemberAuthPage } from '@/pages/member-auth';
 import { EmailCodePage } from '@/pages/email-code';
 import { MemberDashboardPage } from '@/pages/member-dashboard';
@@ -214,10 +215,6 @@ function Home() {
   const picks = data.filter((pick) => pick.status === 'upcoming' && (pick.tier === 'free' || hasVipAccess));
   const free = picks.filter((pick) => pick.tier === 'free');
   const vipCount = picks.filter((pick) => pick.tier === 'vip').length;
-  const recent = predictions.data
-    ? data.filter(p => p.status !== 'upcoming' && (p.tier === 'free' || hasVipAccess))
-      .sort((a, b) => new Date(b.kickoffAt).getTime() - new Date(a.kickoffAt).getTime()).slice(0, 20)
-    : summary.data?.latestResults ?? [];
   const ticker = ['Pronostics expliqués', 'Résultats publics', 'Sélections gratuites', 'Accès VIP mensuel', 'Aucun pick effacé', 'Jeu responsable'];
   const steps = [
     { title: 'Lisez les picks gratuits', text: 'Chaque jour, des sélections ouvertes à tous, avec marché, cote et analyse.' },
@@ -289,11 +286,8 @@ function Home() {
         </section>
 
         <section id="resultats" className="mt-20 scroll-mt-6">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[hsl(var(--foreground))] pb-4"><div><p className="eyebrow">Bilan public</p><h2 className="lp-h2 mt-2">Les derniers résultats</h2></div><span className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">Historique sans filtre</span></div>
-          {summary.isLoading ? <div className="surface p-6"><div className="skeleton h-5 w-48" /></div>
-            : summary.isError ? <ErrorLine message="Le bilan n’est pas disponible pour le moment." retry={() => summary.refetch()} />
-              : recent.length === 0 ? <div className="surface px-6 py-10 text-center text-[hsl(var(--muted-foreground))]">Les premiers résultats apparaîtront après les rencontres.</div>
-                : <div className="grid gap-3 md:grid-cols-2">{recent.map((result) => <PredictionCard key={result.id} item={result} />)}</div>}
+          <div className="mb-6 border-b-2 border-[hsl(var(--foreground))] pb-4"><p className="eyebrow">Pronostics validés</p><h2 className="lp-h2 mt-2">Les derniers résultats</h2></div>
+          <PredictionResults />
         </section>
 
         <section className="lp-hero mt-20 rounded-[6px] px-6 py-14 text-center sm:px-12" aria-labelledby="cta-title">
