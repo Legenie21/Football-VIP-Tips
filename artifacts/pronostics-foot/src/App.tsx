@@ -177,6 +177,7 @@ function PredictionCard({ item }: { item: Prediction }) {
       <div className="text-right sm:px-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Cote</p><p className="display-font mt-1 font-bold">{item.odds ?? '—'}</p></div>
       {item.analysis && <p className="col-span-full border-t border-[hsl(var(--border))] pt-3 text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">{item.analysis}</p>}
     </div>}
+    {item.status === 'won' && !locked && <p className="mt-4 rounded-xl bg-green-100 px-4 py-3 text-sm font-bold text-green-800" data-testid={`winner-message-${item.id}`}>bravo vous etes vainqueur</p>}
   </article>;
 }
 
@@ -205,9 +206,9 @@ function Home() {
     return () => window.clearTimeout(t);
   }, []);
   const hasVipAccess = Boolean(
-    membership.data?.active &&
+    user?.role === 'admin' || (membership.data?.active &&
       membership.data.expiresAt &&
-      new Date(membership.data.expiresAt).getTime() > membershipClock,
+      new Date(membership.data.expiresAt).getTime() > membershipClock),
   );
   const data = predictions.data ?? [];
   const picks = data.filter((pick) => pick.status === 'upcoming' && (pick.tier === 'free' || hasVipAccess));

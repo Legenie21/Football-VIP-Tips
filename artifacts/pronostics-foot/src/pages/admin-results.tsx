@@ -8,15 +8,13 @@ import {
 import { PredictionResult, resultLabels, resultSurface } from '@/components/prediction-result';
 import { apiErrorCode, maestroActionRequest } from '@/lib/auth-provider';
 
-type Status = Prediction['status'];
-const choices: Status[] = ['won', 'lost', 'void', 'upcoming'];
 const formatDate = (date: string) => new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Africa/Douala', dateStyle: 'medium', timeStyle: 'short',
 }).format(new Date(date));
 
 export function AdminResultsTab() {
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Status | 'all'>('upcoming');
+  const [filter, setFilter] = useState<'upcoming' | 'won' | 'all'>('all');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const predictions = useGetAdminPredictions({ query: {
@@ -26,9 +24,9 @@ export function AdminResultsTab() {
   const picks = predictions.data ?? [];
   const visible = picks.filter(p => filter === 'all' || p.status === filter);
 
-  async function publish(pick: Prediction, status: Status) {
+  async function publish(pick: Prediction, checked: boolean) {
+    const status = checked ? 'won' : 'upcoming';
     if (status === pick.status || update.isPending) return;
-    if (!window.confirm(`${pick.homeTeam} – ${pick.awayTeam}\n${pick.market} : ${pick.selection}\n\n${pick.status === 'upcoming' ? 'Publier' : 'Corriger'} le résultat : ${resultLabels[status]} ?`)) return;
     setError(''); setMessage('');
     try {
       await update.mutateAsync({ id: pick.id, data: { status } });
@@ -51,12 +49,13 @@ export function AdminResultsTab() {
     <p className="eyebrow">Validation des résultats</p>
     <h2 id="results-title" className="display-font mt-1 text-xl font-bold">Résultats des pronostics</h2>
     <p className="mt-2 max-w-2xl text-sm leading-6 text-[hsl(var(--muted-foreground))]">
-      Après la fin du match, vérifiez votre sélection puis publiez son résultat.
-      Gagnant s’affiche en vert et perdant en rouge, sur les pronostics gratuits comme VIP.
-      Vous pouvez aussi annuler ou corriger un résultat. Aucun résultat n’est déduit automatiquement de l’heure du match.
+      Après la fin du match, cochez simplement « Pronostic gagnant ».
+      Le résultat est enregistré automatiquement et apparaît en vert dans la rubrique Résultats
+      avec le message « bravo vous etes vainqueur », selon les accès Gratuit ou VIP.
+      Décochez la case pour retirer une validation faite par erreur.
     </p>
     <div className="my-5 flex flex-wrap gap-2" aria-label="Filtrer les résultats">
-      {(['upcoming', 'won', 'lost', 'void', 'all'] as const).map(status =>
+      {(['all', 'upcoming', 'won'] as const).map(status =>
         <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)}
           className={filter === status ? 'btn-primary text-xs' : 'btn-quiet text-xs'} data-testid={`filter-result-${status}`}>
           {status === 'all' ? 'Tous' : resultLabels[status]} ({picks.filter(p => status === 'all' || p.status === status).length})
@@ -74,14 +73,13 @@ export function AdminResultsTab() {
             </div>
             <h3 className="mt-3 font-bold">{pick.homeTeam} – {pick.awayTeam}</h3>
             <p className="mt-1 text-sm">{pick.market} : <strong>{pick.selection}</strong> · Cote {pick.odds ?? '—'}</p>
-            <div className="mt-4 flex flex-wrap gap-2" aria-label={`Résultat de ${pick.homeTeam} contre ${pick.awayTeam}`}>
-              {choices.map(status => <button key={status} type="button"
-                disabled={update.isPending || status === pick.status}
-                className={`btn-quiet text-xs ${status === 'won' ? '!border-green-600 !text-green-800' : status === 'lost' ? '!border-red-600 !text-red-800' : ''}`}
-                onClick={() => void publish(pick, status)} data-testid={`result-${status}-${pick.id}`}>
-                {update.isPending && update.variables?.id === pick.id && update.variables.data.status === status ? 'Enregistrement…' : status === 'upcoming' ? 'Remettre en attente' : resultLabels[status]}
-              </button>)}
-            </div>
+            <label className="mt-4 inline-flex cursor-pointer items-center gap-3 rounded-xl border border-green-600 bg-green-50 px-4 py-3 text-sm font-bold text-green-800">
+              <input type="checkbox" className="h-5 w-5 accent-green-700"
+                checked={pick.status === 'won'} disabled={update.isPending}
+                aria-label={`Pronostic gagnant : ${pick.homeTeam} contre ${pick.awayTeam}`}
+                onChange={e => void publish(pick, e.target.checked)} data-testid={`result-won-${pick.id}`} />
+              {update.isPending && update.variables?.id === pick.id ? 'Enregistrement…' : 'Pronostic gagnant'}
+            </label>
           </article>)}</div>}
   </section>;
 }

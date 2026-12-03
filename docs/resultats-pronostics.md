@@ -3,18 +3,20 @@
 ## Utilisation
 
 1. Se connecter avec un compte administrateur et ouvrir `/admin`.
-2. Choisir **Résultats des pronostics**, puis **En attente**.
+2. Choisir **Résultats des pronostics**.
 3. Après la fin du match, vérifier le marché et la sélection du pronostic.
-4. Choisir **Gagnant**, **Perdant** ou **Annulé**, puis confirmer.
-5. Pour corriger une erreur, ouvrir la catégorie correspondante (ou **Tous**)
-   et choisir le résultat correct. **Remettre en attente** annule la décision.
+4. Cocher **Pronostic gagnant** : la validation est enregistrée directement.
+5. Pour corriger une erreur, décocher la case : le pronostic repasse en attente.
+   Aucune autre action de résultat n'est proposée dans ce panneau.
+   Les anciens résultats perdants ou annulés sont conservés.
 
 Le résultat est saisi manuellement : aucun fournisseur de scores n'est connecté.
 La seule heure du coup d'envoi ne permet pas de déclarer un match terminé.
 
 ## Affichage et accès
 
-- Gagnant : badge vert, bordure et fond vert clair.
+- Gagnant : badge vert, bordure et fond vert clair, avec le message
+  « bravo vous etes vainqueur » dans la rubrique Résultats.
 - Perdant : badge rouge, bordure et fond rouge clair.
 - En attente et annulé : présentation neutre.
 - Les résultats gratuits sont publics. Les résultats VIP gardent la même

@@ -120,3 +120,9 @@ aussi être gérable depuis ce panneau.
 **How to apply:** pour chaque nouvelle fonctionnalité, prévoir dans la même
 livraison les routes `/api/admin/...` protégées par le rôle `admin` et l'écran
 ou l'onglet correspondant dans l'administration.
+
+Le propriétaire demande de valider les pronostics gagnants par une simple case à cocher dans l'administration, puis de les afficher en vert dans les résultats avec « bravo vous etes vainqueur », selon les accès Gratuit/VIP.
+
+**Why:** il a demandé de simplifier le panneau de résultats proposé, plutôt que de conserver plusieurs actions de statut.
+
+**How to apply:** garder une seule case de validation gagnante, sans réintroduire les boutons Perdant/Annulé dans ce panneau ; préserver les résultats et les protections VIP existants.
