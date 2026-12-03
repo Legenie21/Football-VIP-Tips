@@ -54,3 +54,9 @@ Le propriétaire dispose de Mailtrap et indique avoir terminé la configuration 
 **Why:** le propriétaire demande maintenant de terminer le raccordement dans le code.
 
 **How to apply:** réutiliser Mailtrap sans modifier les DNS ; utiliser l’envoi réel et non le bac à sable, avec les identifiants transmis exclusivement par le gestionnaire de secrets.
+
+Une réponse d’envoi Mailtrap réussie ne prouve pas la livraison : un message accepté peut rester en attente avec un événement de suspension pour DNS non vérifiés.
+
+**Why:** le diagnostic des OTP a révélé des messages acceptés mais suspendus, puis une livraison réussie lorsque le domaine était validé.
+
+**How to apply:** distinguer l’erreur de stockage dans l’aperçu du fonctionnement Plesk ; vérifier les événements de livraison Mailtrap et le statut actuel du domaine avant de modifier le code ou les DNS.
