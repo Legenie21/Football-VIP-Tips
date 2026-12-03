@@ -1,0 +1,34 @@
+# Résultats des pronostics
+
+## Utilisation
+
+1. Se connecter avec un compte administrateur et ouvrir `/admin`.
+2. Choisir **Résultats des pronostics**, puis **En attente**.
+3. Après la fin du match, vérifier le marché et la sélection du pronostic.
+4. Choisir **Gagnant**, **Perdant** ou **Annulé**, puis confirmer.
+5. Pour corriger une erreur, ouvrir la catégorie correspondante (ou **Tous**)
+   et choisir le résultat correct. **Remettre en attente** annule la décision.
+
+Le résultat est saisi manuellement : aucun fournisseur de scores n'est connecté.
+La seule heure du coup d'envoi ne permet pas de déclarer un match terminé.
+
+## Affichage et accès
+
+- Gagnant : badge vert, bordure et fond vert clair.
+- Perdant : badge rouge, bordure et fond rouge clair.
+- En attente et annulé : présentation neutre.
+- Les résultats gratuits sont publics. Les résultats VIP gardent la même
+  protection que les pronostics VIP.
+- Les pages ouvertes récupèrent les résultats et les statistiques toutes les
+  30 secondes lorsqu'elles sont visibles, ainsi qu'au retour sur la fenêtre.
+- Après saisie dans l'administration, la liste et les statistiques sont
+  actualisées immédiatement.
+
+## Installation
+
+Aucune nouvelle table ni migration SQL. Réutilisation du champ `status` de
+`maestro_predictions` et de la route administrateur protégée existante
+`PATCH /api/admin/predictions/:id`. Les changements persistent dans MariaDB.
+
+Déploiement habituel : pousser sur `main`, attendre le workflow **Build Plesk**,
+puis **Pull Now → Deploy Now → Restart App** dans Plesk. Aucun build dans Plesk.

@@ -24,6 +24,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Auth0AuthAdapter, ClerkAuthAdapter, DirectAuthAdapter, UnconfiguredAuthAdapter, apiErrorCode, maestroActionRequest, useAppAuth } from '@/lib/auth-provider';
 import { AdminMembersTab } from '@/pages/admin-members';
+import { AdminResultsTab } from '@/pages/admin-results';
+import { PredictionResult, resultSurface } from '@/components/prediction-result';
 import { MemberAuthPage } from '@/pages/member-auth';
 import { EmailCodePage } from '@/pages/email-code';
 import { MemberDashboardPage } from '@/pages/member-dashboard';
@@ -146,7 +148,6 @@ function formatKickoff(value: string) {
   return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Douala', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
 }
 function shortMark(team: string) { return team.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(); }
-function resultLabel(status: string) { return status === 'won' ? 'Gagné' : status === 'lost' ? 'Perdu' : status === 'void' ? 'Annulé' : 'À venir'; }
 function membershipStatusLabel(status?: string) {
   return status === 'active' ? 'Actif' : status === 'expired' ? 'Expiré' : status === 'suspended' ? 'Suspendu' : 'Inactif';
 }
@@ -156,7 +157,8 @@ function formatDate(value: string) {
 
 function PredictionCard({ item }: { item: Prediction }) {
   const locked = item.locked && item.tier === 'vip';
-  return <article className={`surface arrive overflow-hidden p-5 ${locked ? 'border-dashed' : ''}`} data-testid={`card-prediction-${item.id}`}>
+  return <article className={`surface overflow-hidden p-5 ${locked ? 'border-dashed' : ''} ${resultSurface(item.status)}`} data-testid={`card-prediction-${item.id}`}>
+    <div className="mb-3"><PredictionResult status={item.status} /></div>
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[hsl(var(--muted-foreground))]"><span className="truncate">{item.league}</span><span className="h-1 w-1 rounded-full bg-[hsl(var(--accent))]" /><span>{formatKickoff(item.kickoffAt)}</span></div>
       {locked ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--secondary))] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--primary))]"><LockKeyhole size={12} /> VIP</span>
@@ -173,9 +175,6 @@ function PredictionCard({ item }: { item: Prediction }) {
     </div> : <div className="grid grid-cols-2 gap-3 rounded-xl bg-[hsl(var(--muted))] p-3 sm:grid-cols-[1fr_auto_auto] sm:items-center">
       <div><p className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">{item.market || 'Sélection'}</p><p className="mt-1 text-sm font-bold">{item.selection || '—'}</p></div>
       <div className="text-right sm:px-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Cote</p><p className="display-font mt-1 font-bold">{item.odds ?? '—'}</p></div>
-      <span className={`col-span-2 flex items-center gap-1.5 text-xs font-semibold sm:col-span-1 ${item.status === 'upcoming' ? 'text-[hsl(var(--muted-foreground))]' : item.status === 'won' ? 'text-[hsl(var(--primary))]' : 'text-[hsl(var(--destructive))]'}`}>
-        {item.status === 'won' ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}{resultLabel(item.status)}
-      </span>
       {item.analysis && <p className="col-span-full border-t border-[hsl(var(--border))] pt-3 text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">{item.analysis}</p>}
     </div>}
   </article>;
@@ -183,8 +182,8 @@ function PredictionCard({ item }: { item: Prediction }) {
 
 function Home() {
   const qc = useQueryClient();
-  const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey() } });
-  const predictions = useGetPredictions({}, { query: { queryKey: getGetPredictionsQueryKey({}) } });
+  const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey(), refetchInterval: 30_000, refetchOnWindowFocus: true } });
+  const predictions = useGetPredictions({}, { query: { queryKey: getGetPredictionsQueryKey({}), refetchInterval: 30_000, refetchOnWindowFocus: true } });
   const { user } = useAppAuth();
   const membership = useGetMembership({ query: { queryKey: getGetMembershipQueryKey(), enabled: Boolean(user) } });
   const [membershipClock, setMembershipClock] = useState(() => Date.now());
@@ -214,7 +213,10 @@ function Home() {
   const picks = data.filter((pick) => pick.status === 'upcoming' && (pick.tier === 'free' || hasVipAccess));
   const free = picks.filter((pick) => pick.tier === 'free');
   const vipCount = picks.filter((pick) => pick.tier === 'vip').length;
-  const recent = summary.data?.latestResults ?? [];
+  const recent = predictions.data
+    ? data.filter(p => p.status !== 'upcoming' && (p.tier === 'free' || hasVipAccess))
+      .sort((a, b) => new Date(b.kickoffAt).getTime() - new Date(a.kickoffAt).getTime()).slice(0, 20)
+    : summary.data?.latestResults ?? [];
   const ticker = ['Pronostics expliqués', 'Résultats publics', 'Sélections gratuites', 'Accès VIP mensuel', 'Aucun pick effacé', 'Jeu responsable'];
   const steps = [
     { title: 'Lisez les picks gratuits', text: 'Chaque jour, des sélections ouvertes à tous, avec marché, cote et analyse.' },
@@ -395,7 +397,7 @@ const blankPick: PickForm = { homeTeam: '', awayTeam: '', league: '', kickoffAt:
 function AdminPage() {
   const { isSignedIn, isLoaded } = useAppAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'predictions' | 'payments' | 'members' | 'memberships' | 'settings'>('predictions');
+  const [tab, setTab] = useState<'predictions' | 'results' | 'payments' | 'members' | 'memberships' | 'settings'>('predictions');
   const [form, setForm] = useState<PickForm>(blankPick);
   const [editing, setEditing] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -403,8 +405,8 @@ function AdminPage() {
   const [adminNote, setAdminNote] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const summary = useGetAdminSummary({ query: { queryKey: getGetAdminSummaryQueryKey(), enabled: Boolean(isSignedIn) } });
-  const predictions = useGetAdminPredictions({ query: { queryKey: getGetAdminPredictionsQueryKey(), enabled: Boolean(isSignedIn && summary.data) } });
+  const summary = useGetAdminSummary({ query: { queryKey: getGetAdminSummaryQueryKey(), enabled: Boolean(isSignedIn), refetchInterval: 30_000, refetchOnWindowFocus: true } });
+  const predictions = useGetAdminPredictions({ query: { queryKey: getGetAdminPredictionsQueryKey(), enabled: Boolean(isSignedIn && summary.data), refetchInterval: 30_000, refetchOnWindowFocus: true } });
   const paymentParams = useMemo(() => payFilter === 'pending' ? { status: 'pending' as const } : {}, [payFilter]);
   const payments = useGetAdminPaymentRequests(paymentParams, { query: { queryKey: getGetAdminPaymentRequestsQueryKey(paymentParams), enabled: Boolean(isSignedIn && summary.data) } });
   const memberships = useGetAdminMemberships({ query: { queryKey: getGetAdminMembershipsQueryKey(), enabled: Boolean(isSignedIn && summary.data) } });
@@ -445,9 +447,6 @@ function AdminPage() {
   function removePick(pick: Prediction) {
     if (!window.confirm(`Supprimer définitivement le pronostic ${pick.homeTeam} – ${pick.awayTeam} ?`)) return;
     deletePick.mutate({ id: pick.id }, { onSuccess: () => { setNotice('Pronostic supprimé.'); invalidation(); }, onError: (e) => setError(apiErrorCode(e) ?? 'La suppression a échoué.') });
-  }
-  function settle(id: number, status: 'won' | 'lost' | 'void') {
-    updatePick.mutate({ id, data: { status } }, { onSuccess: () => { setNotice(`Résultat publié : ${resultLabel(status).toLowerCase()}.`); invalidation(); }, onError: () => setError('Le résultat n’a pas pu être publié.') });
   }
   function decidePayment(id: number, status: 'approved' | 'rejected') {
     review.mutate({ id, data: { status, adminNote: adminNote[id]?.trim() || null } }, {
@@ -492,8 +491,9 @@ function AdminPage() {
         })}
       </div>
       <div className="mt-8 flex gap-2 overflow-x-auto border-b border-[hsl(var(--border))] pb-2">
-        {([['predictions', 'Pronostics'], ['payments', 'Paiements'], ['members', 'Membres'], ['memberships', 'Abonnements VIP'], ['settings', 'Paiement mobile']] as const).map(([key, label]) => <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${tab === key ? 'bg-[hsl(var(--primary))] text-white' : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))]'}`} data-testid={`tab-${key}`}>{label}</button>)}
+        {([['predictions', 'Pronostics'], ['results', 'Résultats des pronostics'], ['payments', 'Paiements'], ['members', 'Membres'], ['memberships', 'Abonnements VIP'], ['settings', 'Paiement mobile']] as const).map(([key, label]) => <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${tab === key ? 'bg-[hsl(var(--primary))] text-white' : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))]'}`} data-testid={`tab-${key}`}>{label}</button>)}
       </div>
+      {tab === 'results' && <AdminResultsTab />}
       {tab === 'predictions' && <section className="mt-6">
         <div className="mb-4 flex items-center justify-between gap-3"><div><p className="eyebrow">Édition du contenu</p><h2 className="display-font text-xl font-bold">Pronostics</h2></div><button className="btn-primary" onClick={() => { setEditing(null); setForm(blankPick); setShowForm(!showForm); }} data-testid="button-new-prediction">{showForm ? <X size={16} /> : <Sparkles size={16} />}{showForm ? 'Fermer' : 'Nouveau pronostic'}</button></div>
         {showForm && <form className="surface mb-5 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3" onSubmit={savePick}>
@@ -512,7 +512,23 @@ function AdminPage() {
         {predictions.isLoading ? <div className="space-y-3"><PredictionSkeleton /><PredictionSkeleton /></div>
           : predictions.isError ? <ErrorLine message="Les pronostics administratifs ne sont pas accessibles." retry={() => predictions.refetch()} />
             : !predictions.data?.length ? <div className="surface p-8 text-center text-sm text-[hsl(var(--muted-foreground))]">Aucun pronostic créé. Utilisez le formulaire pour publier le premier.</div>
-              : <div className="space-y-3">{predictions.data.map((pick) => <div className="surface flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center" key={pick.id} data-testid={`admin-pick-${pick.id}`}><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--primary))]">{pick.tier === 'vip' ? 'VIP' : 'Gratuit'}</span><span className="text-xs text-[hsl(var(--muted-foreground))]">{pick.league}</span><span className="rounded-full bg-[hsl(var(--muted))] px-2 py-1 text-[10px] font-bold">{resultLabel(pick.status)}</span></div><p className="mt-2 truncate font-bold">{pick.homeTeam} <span className="font-normal text-[hsl(var(--muted-foreground))">contre</span> {pick.awayTeam}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{formatKickoff(pick.kickoffAt)} · {pick.market} : {pick.selection} · cote {pick.odds ?? '—'}</p></div><div className="flex flex-wrap gap-2"><button className="btn-quiet text-xs" onClick={() => startEdit(pick)} data-testid={`button-edit-pick-${pick.id}`}>Modifier</button><button className="btn-quiet text-xs text-[hsl(var(--destructive))]" disabled={deletePick.isPending} onClick={() => removePick(pick)} data-testid={`button-delete-pick-${pick.id}`}>Supprimer</button>{pick.status === 'upcoming' && <><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'won')} data-testid={`button-won-${pick.id}`}><Check size={14} /> Gagné</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'lost')} data-testid={`button-lost-${pick.id}`}>Perdu</button><button className="btn-quiet text-xs" disabled={updatePick.isPending} onClick={() => settle(pick.id, 'void')} data-testid={`button-void-${pick.id}`}>Annulé</button></>}</div></div>)}</div>}
+              : <div className="space-y-3">{predictions.data.map((pick) =>
+                <div className={`surface flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center ${resultSurface(pick.status)}`} key={pick.id} data-testid={`admin-pick-${pick.id}`}>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[hsl(var(--primary))]">{pick.tier === 'vip' ? 'VIP' : 'Gratuit'}</span>
+                      <span className="text-xs text-[hsl(var(--muted-foreground))]">{pick.league}</span>
+                      <PredictionResult status={pick.status} />
+                    </div>
+                    <p className="mt-2 truncate font-bold">{pick.homeTeam} <span className="font-normal text-[hsl(var(--muted-foreground))]">contre</span> {pick.awayTeam}</p>
+                    <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{formatKickoff(pick.kickoffAt)} · {pick.market} : {pick.selection} · cote {pick.odds ?? '—'}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button className="btn-quiet text-xs" onClick={() => startEdit(pick)} data-testid={`button-edit-pick-${pick.id}`}>Modifier</button>
+                    <button className="btn-quiet text-xs" onClick={() => setTab('results')} data-testid={`button-result-pick-${pick.id}`}>Gérer les résultats</button>
+                    <button className="btn-quiet text-xs text-[hsl(var(--destructive))]" disabled={deletePick.isPending} onClick={() => removePick(pick)} data-testid={`button-delete-pick-${pick.id}`}>Supprimer</button>
+                  </div>
+                </div>)}</div>}
       </section>}
       {tab === 'payments' && <section className="mt-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="eyebrow">Contrôle manuel</p><h2 className="display-font text-xl font-bold">Demandes de paiement</h2></div><select className="input-field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as 'pending' | 'all')} aria-label="Filtrer les demandes" data-testid="select-payment-filter"><option value="pending">En attente</option><option value="all">Toutes les demandes</option></select></div>

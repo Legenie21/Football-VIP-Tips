@@ -188,6 +188,23 @@ test("un pronostic VIP reste invisible sans abonnement actif", () => fixture(asy
   assert.equal((await (await call("/predictions", { as: "member" })).json() as unknown[]).length, 1);
 }));
 
+test("les résultats sont publiés, corrigés et comptabilisés sans autoriser les membres à les changer", () => fixture(async ({ call }) => {
+  const created = await call("/admin/predictions", { as: "admin", data: { ...pick, tier: "free" } });
+  const { id } = await created.json() as { id: number };
+  assert.equal((await call(`/admin/predictions/${id}`, { as: "member", method: "PATCH", data: { status: "won" } })).status, 403);
+  assert.equal((await call(`/admin/predictions/${id}`, { as: "admin", method: "PATCH", noAction: true, data: { status: "won" } })).status, 403);
+  assert.equal((await call(`/admin/predictions/${id}`, { as: "admin", method: "PATCH", data: { status: "invalid" } })).status, 400);
+  for (const [status, rate] of [["won", 100], ["lost", 0], ["void", 0], ["upcoming", 0]] as const) {
+    const saved = await call(`/admin/predictions/${id}`, { as: "admin", method: "PATCH", data: { status } });
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json() as { status: string }).status, status);
+    const visible = await (await call("/predictions")).json() as { id: number; status: string }[];
+    assert.equal(visible.find(p => p.id === id)?.status, status);
+    const summary = await (await call("/admin/summary", { as: "admin" })).json() as { hitRate: number };
+    assert.equal(summary.hitRate, rate);
+  }
+}));
+
 test("une demande de paiement approuvée active l'abonnement du membre", () => fixture(async ({ call, business }) => {
   await call("/admin/payment-instructions", { as: "admin", method: "PATCH", data: { operator: "MTN", walletNumber: "670000000", walletName: "Maestro", instructions: "Envoyez puis notez la référence.", monthlyPrice: 1500 } });
   const sent = await call("/payment-requests", { as: "member", data: { operator: "MTN", transactionReference: "TX-12345" } });
